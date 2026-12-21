@@ -1,8 +1,57 @@
 # Italy volleyball trip fundraiser
 
-Website for the Italy volleyball trip fundraiser, published at https://spvcitaly.ignitemp.com. Pages live in `site/` and are published to the cPanel account by GitHub Actions over SSH.
+Fundraising website for a youth volleyball team travelling from Grande Prairie, Alberta to Pordenone, Italy. The public site is published at https://spvcitaly.ignitemp.com.
 
-A push to `main` copies `site/` into the account web folder. `cgi-bin/`, `.well-known/`, `.user.ini`, `php.ini`, and `error_log` on the server are left in place.
+The application is PHP, MySQL, HTML, CSS, and JavaScript. It is built for typical cPanel hosting: no Docker, no Node server, and no always-running process. The live mosaic uses lightweight polling.
+
+## What the site does
+
+- Public pages for the campaign, team, trip, destination, sponsorship, and contact.
+- **Journey to Italy:** configurable route segments, kilometre contributions, and milestones.
+- **Italian Flag Mosaic:** photo, selfie, and text tiles with separate processing.
+- Stripe Checkout for payments. Card details never touch this server.
+- Payment confirmation and content approval are separate. Paid tiles stay hidden until an administrator approves them.
+- OpenRouter moderation flags submissions for human review. Nothing is published automatically.
+- Administration for content, journey, mosaic, moderation, payments, and sponsors.
+- Full-screen live mosaic at `/mosaic/live`.
+
+Placeholder names, photos, and trip notes are used until real content is supplied.
+
+## Local setup
+
+1. Install PHP 8.1+ with GD, PDO MySQL, mbstring, curl, and fileinfo, plus MySQL or MariaDB.
+2. Copy `site/config.example.php` to `site/config.php` and fill in the database settings.
+3. From `site/`, run `composer install`.
+4. Create the database, then install:
+
+```bash
+php site/app/bin/install.php admin@example.com 'choose-a-long-password' 'Administrator'
+php -S 127.0.0.1:8080 -t site site/router.php
+```
+
+For local payment testing, set `app.env` to `local` and `stripe.simulate` to `true`. Leave simulation off on the public site.
+
+## cPanel deployment
+
+GitHub Actions still copies `site/` to the subdomain document root. After a publish:
+
+1. In cPanel, create a MySQL database and user.
+2. Copy `config.example.php` to `config.php` in the document root and add database, Stripe, and OpenRouter keys.
+3. Open `/install` and enter the setup token from `config.php`, or run `php app/bin/install.php` over SSH.
+4. Point the Stripe webhook at `https://spvcitaly.ignitemp.com/webhooks/stripe` and use the webhook signing secret in `config.php`.
+5. Confirm PHP can write to `storage/` and `media/tiles/`.
+
+Deploys leave `config.php`, original uploads, processed files, and published tiles in place.
+
+Required PHP extensions: `gd`, `pdo_mysql`, `mbstring`, `curl`, `fileinfo`, `json`.
+
+## Payments and moderation
+
+Stripe Checkout collects payment. The webhook verifies the Stripe signature and records each event once. The browser return page is not treated as proof of payment.
+
+A paid tile becomes **Paid – Pending Approval**. The fundraising total includes that payment. The public mosaic and live display show a tile only after approval.
+
+If payment fails or is abandoned, the temporary reservation expires and the tile becomes available again. If paid content is rejected, the tile stays with that transaction until an administrator requests a revision, approves a replacement, or records a refund.
 
 ## One-time hosting setup
 
@@ -94,13 +143,9 @@ Secrets:
 | `SSH_PRIVATE_KEY` | The entire `spvc-italy-deploy` file, including the `BEGIN` and `END` lines. No passphrase. |
 | `SSH_KNOWN_HOSTS` | The full `ssh-keyscan` output. |
 
-Add these before merging the deploy workflow if you can. The merge itself triggers the first publish. If the settings are not there yet, that run fails, and **Actions → Deploy → Re-run jobs** publishes after you add them.
-
 ### 6. Confirm the site
 
-When the Deploy workflow is green, open https://spvcitaly.ignitemp.com. The page should say the publish check succeeded. Until that first publish, the subdomain returns 403 because its folder has no index page.
-
-Later site files go in `site/`. HTML, CSS, JavaScript, and PHP in that folder are copied as they are. There is no build step.
+When the Deploy workflow is green, open https://spvcitaly.ignitemp.com. Until `config.php` and install are complete, the site will ask to be installed.
 
 ## If GitHub cannot reach SSH
 

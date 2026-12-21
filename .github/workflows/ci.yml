@@ -18,3 +18,38 @@ jobs:
 
       - name: Run publish checks
         run: bash scripts/publish.test.sh
+
+  php-checks:
+    name: PHP application checks
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: spvc_italy
+          MARIADB_USER: spvc
+          MARIADB_PASSWORD: spvc_local_dev
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, pdo_mysql, mbstring, curl, fileinfo
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --working-dir=site
+      - name: Create CI config
+        run: |
+          cp site/config.example.php site/config.php
+          php -r '$c = require "site/config.php"; $c["app"]["env"]="local"; $c["app"]["debug"]=true; $c["db"]=["host"=>"127.0.0.1","port"=>3306,"name"=>"spvc_italy","user"=>"spvc","pass"=>"spvc_local_dev","charset"=>"utf8mb4"]; $c["stripe"]["simulate"]=true; file_put_contents("site/config.php", "<?php\nreturn ".var_export($c, true).";\n");'
+      - name: Run application checks
+        run: php site/tests/run.php

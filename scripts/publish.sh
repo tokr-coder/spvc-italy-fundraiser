@@ -156,6 +156,13 @@ rsync_site() {
     --exclude=error_log \
     --exclude=.env \
     --exclude='.env.*' \
+    --exclude=config.php \
+    --exclude=storage/installed.lock \
+    --exclude=storage/originals/ \
+    --exclude=storage/processed/ \
+    --exclude=storage/logs/ \
+    --exclude=storage/cache/ \
+    --exclude=media/tiles/ \
     "${ssh_arg[@]}" \
     site/ "$dest"
 }
