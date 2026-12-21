@@ -1,6 +1,6 @@
 # Italy volleyball trip fundraiser
 
-Website for the Italy volleyball trip fundraiser. Pages live in `site/` and are published to the cPanel account by GitHub Actions over SSH.
+Website for the Italy volleyball trip fundraiser, published at https://spvcitaly.ignitemp.com. Pages live in `site/` and are published to the cPanel account by GitHub Actions over SSH.
 
 A push to `main` copies `site/` into the account web folder. `cgi-bin/`, `.well-known/`, `.user.ini`, `php.ini`, and `error_log` on the server are left in place.
 
@@ -18,16 +18,28 @@ If SSH Access is missing, or the page says shell access is disabled, the host ha
 
 ### 2. Create a deploy key on your computer
 
-In Terminal on macOS or Linux, or PowerShell on Windows:
+`ssh-keygen` stops with `option requires an argument -- N` when `-N` is present and the empty passphrase after it was dropped by the shell. Leave `-N` off, then press Enter twice when it asks for a passphrase.
+
+PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$HOME\.ssh" | Out-Null
+ssh-keygen -t ed25519 -C "spvc-italy-fundraiser-deploy" -f "$HOME\.ssh\spvc-italy-deploy"
+```
+
+macOS or Linux:
 
 ```bash
-ssh-keygen -t ed25519 -C "spvc-italy-fundraiser-deploy" -f "$HOME/.ssh/spvc-italy-deploy" -N ""
+mkdir -p "$HOME/.ssh"
+ssh-keygen -t ed25519 -C "spvc-italy-fundraiser-deploy" -f "$HOME/.ssh/spvc-italy-deploy"
 ```
+
+When it asks `Enter passphrase`, press Enter. When it asks `Enter same passphrase again`, press Enter again. GitHub needs a key with no passphrase so the publish can run unattended.
 
 That writes two files:
 
-- `$HOME/.ssh/spvc-italy-deploy.pub` is the public key. cPanel gets this one.
-- `$HOME/.ssh/spvc-italy-deploy` is the private key. GitHub gets this one.
+- `spvc-italy-deploy.pub` is the public key. cPanel gets this one.
+- `spvc-italy-deploy` is the private key. GitHub gets this one.
 
 ### 3. Authorize the public key in cPanel
 
@@ -46,18 +58,18 @@ The SSH host you save in GitHub must be the same name you scan in the next step.
 
 ### 4. Record the server host key
 
-Replace the host and port with the values from cPanel:
+This account is on A2 Hosting. SSH there usually uses port `7822`. Use the port printed on **SSH Access** if it shows a different number. The host, the port, and the name you scan must match.
 
 ```bash
-ssh-keyscan -p 22 server.example.com
+ssh-keyscan -p 7822 spvcitaly.ignitemp.com
 ```
 
 Save the full output. You will paste it into GitHub as `SSH_KNOWN_HOSTS`.
 
-Check the login before saving anything in GitHub:
+Check the login before saving anything in GitHub. On PowerShell the key path uses backslashes:
 
 ```bash
-ssh -i "$HOME/.ssh/spvc-italy-deploy" -p 22 USER@server.example.com
+ssh -i "$HOME/.ssh/spvc-italy-deploy" -p 7822 USER@spvcitaly.ignitemp.com
 ```
 
 A jailed shell prompt is enough. You can disconnect after it appears.
@@ -70,10 +82,10 @@ Variables:
 
 | Name | Example | Notes |
 | --- | --- | --- |
-| `SSH_HOST` | `server.example.com` | Same host you passed to `ssh-keyscan`. No `https://`. |
+| `SSH_HOST` | `spvcitaly.ignitemp.com` | Same host you passed to `ssh-keyscan`. |
 | `SSH_USER` | `cpaneluser` | cPanel username from Current User. |
-| `SSH_PORT` | `22` | The port shown on SSH Access. |
-| `DEPLOY_PATH` | `/home/cpaneluser/public_html` | Folder that should become the website. Must be at least three levels deep so the deploy cannot empty the account home. |
+| `SSH_PORT` | `7822` | The port shown on SSH Access. A2 Hosting usually uses `7822`. |
+| `DEPLOY_PATH` | `/home/cpaneluser/spvcitaly.ignitemp.com` | Document Root for `spvcitaly.ignitemp.com`, copied from cPanel → Domains → Manage. `ignitemp.com` is the WordPress site in `public_html`, so this path has to be the subdomain folder. |
 
 Secrets:
 
@@ -86,7 +98,7 @@ Add these before merging the deploy workflow if you can. The merge itself trigge
 
 ### 6. Confirm the site
 
-When the Deploy workflow is green, open the domain. The page should say the publish check succeeded.
+When the Deploy workflow is green, open https://spvcitaly.ignitemp.com. The page should say the publish check succeeded. Until that first publish, the subdomain returns 403 because its folder has no index page.
 
 Later site files go in `site/`. HTML, CSS, JavaScript, and PHP in that folder are copied as they are. There is no build step.
 
