@@ -6,3 +6,14 @@ Thumbs.db
 id_rsa
 id_ed25519
 spvc-italy-deploy
+site/config.php
+site/vendor/
+site/storage/installed.lock
+site/storage/originals/**
+!site/storage/originals/.gitkeep
+site/storage/processed/**
+!site/storage/processed/.gitkeep
+site/storage/logs/**
+site/storage/cache/**
+site/media/tiles/**
+!site/media/tiles/.gitkeep

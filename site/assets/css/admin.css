@@ -1,0 +1,18 @@
+.admin-body { background: #f3efe6; }
+.admin-shell { display: grid; grid-template-columns: 230px 1fr; min-height: calc(100vh - 8px); }
+.admin-nav { background: #132018; color: #fff; padding: 1.2rem; display: flex; flex-direction: column; gap: .55rem; }
+.admin-nav a, .admin-nav .linkish { color: #fff; text-decoration: none; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; padding: 0; }
+.admin-main { padding: 1.4rem; min-width: 0; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; }
+.admin-table th, .admin-table td { overflow-wrap: anywhere; }
+.admin-table th { white-space: nowrap; }
+.admin-table input { min-width: 7rem; max-width: 10rem; }
+.refund-form { display: grid; gap: .35rem; min-width: 8.5rem; }
+.admin-table th, .admin-table td { border-bottom: 1px solid #e2d8c4; padding: .6rem; text-align: left; vertical-align: top; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 900px) {
+  .admin-shell, .stat-grid, .review-grid { grid-template-columns: 1fr; }
+  .admin-main { overflow-x: auto; }
+}

@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; background: #07140d; color: #f6f1e6; font-family: "Segoe UI", sans-serif; overflow: hidden; }
+.live-shell { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+.live-top, .live-bottom { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem; align-items: center; }
+.live-stage { min-height: 0; display: grid; place-items: center; padding: 0 1rem; }
+.live-mosaic { display: grid; gap: 2px; width: min(100%, calc((100vh - 8.5rem) * var(--cols, 30) / var(--rows, 18))); max-height: calc(100vh - 8.5rem); aspect-ratio: var(--cols, 30) / var(--rows, 18); background: #000; }
+.live-cell { background: #123; position: relative; overflow: hidden; aspect-ratio: 1; }
+.live-cell.green { background: #009246; }
+.live-cell.white { background: #f7f7f2; }
+.live-cell.red { background: #ce2b37; }
+.live-cell img { width: 100%; height: 100%; object-fit: cover; animation: place .7s ease; }
+@keyframes place { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.live-announce { min-height: 1.4rem; opacity: .9; }

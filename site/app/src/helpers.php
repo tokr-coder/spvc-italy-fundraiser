@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+function config(?string $key = null, mixed $default = null): mixed
+{
+    $config = $GLOBALS['config'] ?? [];
+    if ($key === null) {
+        return $config;
+    }
+    $value = $config;
+    foreach (explode('.', $key) as $segment) {
+        if (!is_array($value) || !array_key_exists($segment, $value)) {
+            return $default;
+        }
+        $value = $value[$segment];
+    }
+    return $value;
+}
+
+function e(?string $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function request_path(): string
+{
+    $uri = $_SERVER['REQUEST_URI'] ?? '/';
+    $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    $scriptBase = basename($scriptName);
+    $scriptDir = rtrim(dirname($scriptName), '/');
+    // PHP's built-in server can set SCRIPT_NAME to the request path. Only strip a
+    // real subdirectory when the front controller itself lives in that folder.
+    if (in_array($scriptBase, ['index.php', 'router.php'], true) && $scriptDir !== '' && $scriptDir !== '/' && ($path === $scriptDir || str_starts_with($path, $scriptDir . '/'))) {
+        $path = substr($path, strlen($scriptDir)) ?: '/';
+    }
+    $path = '/' . trim($path, '/');
+    return $path === '/' ? '/' : rtrim($path, '/');
+}
+
+function url(string $path = '/'): string
+{
+    $base = rtrim((string) config('app.url', ''), '/');
+    if ($path === '' || $path === '/') {
+        return $base . '/';
+    }
+    return $base . '/' . ltrim($path, '/');
+}
+
+function asset(string $path): string
+{
+    return '/assets/' . ltrim($path, '/');
+}
+
+function redirect(string $path, int $code = 302): never
+{
+    if (!str_starts_with($path, 'http')) {
+        $path = $path === '/' ? '/' : '/' . ltrim($path, '/');
+    }
+    header('Location: ' . $path, true, $code);
+    exit;
+}
+
+function money(int $cents, string $currency = 'CAD'): string
+{
+    return '$' . number_format($cents / 100, 2) . ' ' . strtoupper($currency);
+}
+
+function flash(string $key, ?string $message = null): ?string
+{
+    if ($message !== null) {
+        $_SESSION['_flash'][$key] = $message;
+        return null;
+    }
+    $value = $_SESSION['_flash'][$key] ?? null;
+    unset($_SESSION['_flash'][$key]);
+    return $value;
+}
+
+function setting(string $key, ?string $default = null): ?string
+{
+    try {
+        $row = App\Database::one('SELECT setting_value FROM settings WHERE setting_key = ?', [$key]);
+        return $row['setting_value'] ?? $default;
+    } catch (Throwable) {
+        return $default;
+    }
+}
+
+function setting_set(string $key, string $value): void
+{
+    App\Database::exec(
+        'INSERT INTO settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()',
+        [$key, $value]
+    );
+}
+
+function page_content(string $slug): array
+{
+    $row = App\Database::one('SELECT * FROM pages WHERE slug = ?', [$slug]);
+    return $row ?: ['slug' => $slug, 'title' => '', 'body' => ''];
+}
+
+function json_response(array $payload, int $code = 200): never
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function client_ip(): string
+{
+    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+}
+
+function now(): string
+{
+    return date('Y-m-d H:i:s');
+}
+
+function random_token(int $bytes = 32): string
+{
+    return bin2hex(random_bytes($bytes));
+}
+
+function log_activity(string $action, ?string $details = null, string $actorType = 'system', ?int $actorId = null): void
+{
+    try {
+        App\Database::exec(
+            'INSERT INTO activity_log (actor_type, actor_id, action, details, created_at) VALUES (?, ?, ?, ?, NOW())',
+            [$actorType, $actorId, $action, $details]
+        );
+    } catch (Throwable) {
+        // Activity logging must never break a request.
+    }
+}
+
+function require_post_csrf(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !App\Csrf::check($_POST['_csrf'] ?? '')) {
+        http_response_code(400);
+        echo 'The form expired. Please go back and try again.';
+        exit;
+    }
+}
+
+function installed(): bool
+{
+    return is_file(PUBLIC_ROOT . '/storage/installed.lock') && is_file(PUBLIC_ROOT . '/config.php');
+}

@@ -1,0 +1,138 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Database;
+use App\Services\FundraisingService;
+use App\Services\InstallService;
+use App\Services\JourneyService;
+use App\View;
+
+final class PublicController
+{
+    public function home(): void
+    {
+        View::render('pages/home', [
+            'title' => 'Home',
+            'page' => page_content('home'),
+            'fund' => (new FundraisingService())->summary(),
+            'announcements' => Database::all('SELECT * FROM announcements WHERE is_published = 1 ORDER BY published_at DESC LIMIT 3'),
+            'journey' => (new JourneyService())->overview(),
+        ]);
+    }
+
+    public function journey(): void
+    {
+        View::render('pages/journey', [
+            'title' => 'The Journey to Italy',
+            'journey' => (new JourneyService())->overview(),
+            'kmPrice' => (int) config('fundraising.journey_km_price_cents', 100),
+        ]);
+    }
+
+    public function team(): void
+    {
+        View::render('pages/team', [
+            'title' => 'Meet the Team',
+            'page' => page_content('team'),
+            'players' => Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role = "player" ORDER BY sort_order, id'),
+            'staff' => Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role IN ("coach","staff") ORDER BY sort_order, id'),
+        ]);
+    }
+
+    public function why(): void
+    {
+        View::render('pages/simple', ['title' => 'Why We Are Going', 'page' => page_content('why'), 'hero' => 'assets/img/placeholder-hero.svg']);
+    }
+
+    public function italy(): void
+    {
+        View::render('pages/italy', ['title' => 'Discover Italy', 'page' => page_content('italy')]);
+    }
+
+    public function sponsor(): void
+    {
+        View::render('pages/sponsor', [
+            'title' => 'Why Sponsor Us',
+            'page' => page_content('sponsor'),
+            'sponsors' => Database::all('SELECT display_name, website_url, recognition_blurb, logo_path FROM sponsors WHERE is_public = 1 ORDER BY display_name'),
+        ]);
+    }
+
+    public function sponsors(): void
+    {
+        $this->sponsor();
+    }
+
+    public function contact(): void
+    {
+        View::render('pages/contact', ['title' => 'Contact', 'page' => page_content('contact')]);
+    }
+
+    public function contactSubmit(): void
+    {
+        require_post_csrf();
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $subject = trim((string) ($_POST['subject'] ?? ''));
+        $body = trim((string) ($_POST['body'] ?? ''));
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $subject === '' || $body === '') {
+            flash('error', 'Please complete every field with a valid email address.');
+            redirect('/contact');
+        }
+        Database::insert(
+            'INSERT INTO contact_messages (name, email, subject, body, created_at) VALUES (?, ?, ?, ?, NOW())',
+            [$name, $email, $subject, $body]
+        );
+        flash('success', 'Thank you. Your message has been received.');
+        redirect('/contact');
+    }
+
+    public function donate(): void
+    {
+        View::render('pages/donate', [
+            'title' => 'Donate',
+            'fund' => (new FundraisingService())->summary(),
+        ]);
+    }
+
+    public function installForm(): void
+    {
+        if (installed()) {
+            redirect('/');
+        }
+        View::render('pages/install', ['title' => 'Install'], 'plain');
+    }
+
+    public function installSubmit(): void
+    {
+        require_post_csrf();
+        if (installed()) {
+            redirect('/');
+        }
+        $token = (string) ($_POST['setup_token'] ?? '');
+        if (!hash_equals((string) config('app.setup_token'), $token)) {
+            flash('error', 'The setup token did not match.');
+            redirect('/install');
+        }
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 10) {
+            flash('error', 'Use a valid email and a password of at least 10 characters.');
+            redirect('/install');
+        }
+        if (!is_file(PUBLIC_ROOT . '/config.php')) {
+            flash('error', 'Create config.php from config.example.php before installing.');
+            redirect('/install');
+        }
+        try {
+            (new InstallService())->install($email, $password, trim((string) ($_POST['name'] ?? 'Administrator')));
+        } catch (\Throwable $e) {
+            flash('error', 'Install failed: ' . $e->getMessage());
+            redirect('/install');
+        }
+        flash('success', 'The site is installed. Sign in to administration.');
+        redirect('/admin/login');
+    }
+}
