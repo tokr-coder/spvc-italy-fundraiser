@@ -2,6 +2,9 @@
   <div class="wrap">
     <h1>Build the Italian Flag</h1>
     <p class="lede">Each tile is <?= e(money((int) $config['tile_price_cents'], $config['currency'])) ?>. Choose an open square, then add a photo, selfie, or text message. Paid tiles stay hidden until an administrator approves the content.</p>
+    <?php if (!empty($draft)): ?>
+      <p class="notice success">Your tile details are saved. Choose a different square to place the same image or message. The preview will use that square’s flag colour.</p>
+    <?php endif; ?>
     <div class="legend">
       <span><i class="swatch" style="background:#fff;border:1px solid #ccc"></i>Available</span>
       <span><i class="swatch" style="background:#d9c27a"></i>Reserved or pending</span>

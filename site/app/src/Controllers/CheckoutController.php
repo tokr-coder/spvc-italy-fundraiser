@@ -107,6 +107,7 @@ final class CheckoutController
         if ($payment && $payment['status'] === 'pending' && $payment['reservation_id']) {
             (new ReservationService())->release((int) $payment['reservation_id']);
             Database::exec('UPDATE payments SET status = "expired", updated_at = NOW() WHERE id = ? AND status = "pending"', [$payment['id']]);
+            flash('success', 'Choose a different square if you want. Your tile details are still saved.');
         }
         View::render('pages/checkout-cancel', ['title' => 'Payment cancelled', 'payment' => $payment]);
     }
@@ -145,6 +146,7 @@ final class CheckoutController
             'metadata' => (object) ['payment_ref' => $ref],
         ];
         (new PaymentService())->markPaidFromSession($session, (int) $payment['id']);
+        unset($_SESSION['tile_draft']);
         redirect('/checkout/success?ref=' . urlencode($ref));
     }
 

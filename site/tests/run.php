@@ -125,6 +125,29 @@ function textInkBounds($image): ?array
     return $found ? ['min_x' => $minX, 'min_y' => $minY, 'max_x' => $maxX, 'max_y' => $maxY] : null;
 }
 
+$processor = new App\Services\ImageProcessor();
+$config = $mosaic->config();
+$logo = imagecreatetruecolor(400, 400);
+imagesavealpha($logo, true);
+$clear = imagecolorallocatealpha($logo, 0, 0, 0, 127);
+imagefill($logo, 0, 0, $clear);
+$mark = imagecolorallocatealpha($logo, 20, 80, 220, 0);
+imagefilledrectangle($logo, 150, 150, 249, 249, $mark);
+$logoPath = sys_get_temp_dir() . '/transparent-logo.png';
+imagepng($logo, $logoPath);
+imagedestroy($logo);
+check($processor->hasTransparency($logoPath), 'transparent logo is detected');
+$placed = $processor->process($logoPath, 'green', ['x' => -0.25, 'y' => -0.25, 'w' => 1.5, 'h' => 1.5], $config);
+$placedImg = imagecreatefromjpeg(dirname(__DIR__) . '/' . $placed);
+$corner = imagecolorat($placedImg, 8, 8);
+$center = imagecolorat($placedImg, 200, 200);
+$cornerG = ($corner >> 8) & 255;
+$centerB = $center & 255;
+$centerR = ($center >> 16) & 255;
+check($cornerG > 100 && (($corner >> 16) & 255) < 40, 'transparent logo sits on the green flag background');
+check($centerB > $centerR + 40, 'transparent logo keeps its own colours');
+imagedestroy($placedImg);
+
 $pendingPublic = Database::one('SELECT COUNT(*) AS n FROM mosaic_tiles WHERE status = "paid_pending" AND public_visible = 1');
 check((int)$pendingPublic['n'] === 0, 'pending content is not public');
 
