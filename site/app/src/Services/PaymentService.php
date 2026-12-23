@@ -86,6 +86,7 @@ final class PaymentService
         });
         if ($payment['purpose'] === 'tile') {
             (new SubmissionService())->afterPayment((int) $payment['id']);
+            unset($_SESSION['tile_draft']);
         }
         log_activity('payment_paid', $payment['public_ref']);
     }

@@ -9,6 +9,7 @@ use App\Services\PaymentService;
 use App\Services\ReservationService;
 use App\Services\StripeService;
 use App\Services\SubmissionService;
+use App\Services\ImageProcessor;
 use App\Services\TextTileRenderer;
 use App\Services\UploadService;
 use App\View;
@@ -23,6 +24,7 @@ final class MosaicController
             'title' => 'Build the Italian Flag',
             'config' => $mosaic->config(),
             'tiles' => $mosaic->tilesForPublic(),
+            'draft' => $this->draft(),
         ]);
     }
 
@@ -79,27 +81,116 @@ final class MosaicController
             flash('error', 'That tile is not available.');
             redirect('/mosaic');
         }
-        $type = $_GET['type'] ?? '';
+        $draft = $this->draft();
+        $type = $_GET['type'] ?? ($draft['type'] ?? '');
         if (!in_array($type, ['photo', 'selfie', 'text'], true)) {
             View::render('pages/contribute-choose', [
                 'title' => 'Choose a contribution',
                 'tile' => $tile,
                 'config' => (new MosaicService())->config(),
+                'draft' => $draft,
             ]);
             return;
+        }
+        if ($draft && ($draft['type'] ?? '') !== $type) {
+            $draft = null;
         }
         View::render('pages/contribute-' . $type, [
             'title' => 'Sponsor a tile',
             'tile' => $tile,
             'config' => (new MosaicService())->config(),
             'type' => $type,
+            'mode' => $type,
+            'draft' => $draft,
         ]);
     }
 
     public function submit(string $id): void
     {
         require_post_csrf();
+        if (!empty($_POST['change_square'])) {
+            try {
+                $this->saveDraft((int) $id);
+                flash('success', 'Your tile is saved. Choose a different square.');
+            } catch (\Throwable $e) {
+                flash('error', $e->getMessage());
+                redirect('/mosaic/contribute/' . (int) $id . '?type=' . urlencode((string) ($_POST['type'] ?? 'photo')));
+            }
+            redirect('/mosaic');
+        }
         $this->handleSubmission((int) $id, null);
+    }
+
+    public function draftImage(): void
+    {
+        $draft = $this->draft();
+        $path = (string) ($draft['original_path'] ?? '');
+        $abs = PUBLIC_ROOT . '/' . ltrim($path, '/');
+        if ($path === '' || !is_file($abs)) {
+            http_response_code(404);
+            exit;
+        }
+        $mime = mime_content_type($abs) ?: 'image/jpeg';
+        header('Content-Type: ' . $mime);
+        header('Cache-Control: private, no-store');
+        readfile($abs);
+        exit;
+    }
+
+    public function imagePreview(): void
+    {
+        if (!\App\Csrf::check($_POST['_csrf'] ?? '')) {
+            json_response(['error' => 'Invalid form token'], 400);
+        }
+        $section = in_array($_POST['section'] ?? '', ['green', 'white', 'red'], true) ? $_POST['section'] : 'white';
+        $crop = [
+            'x' => (float) ($_POST['crop_x'] ?? 0),
+            'y' => (float) ($_POST['crop_y'] ?? 0),
+            'w' => (float) ($_POST['crop_w'] ?? 1),
+            'h' => (float) ($_POST['crop_h'] ?? 1),
+        ];
+        try {
+            $file = $_FILES['image'] ?? null;
+            if (!empty($_POST['selfie_data'])) {
+                $file = $this->fileFromDataUrl((string) $_POST['selfie_data']);
+            }
+            if ((!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) && !empty($_POST['draft_image'])) {
+                $draft = $this->draft();
+                $path = PUBLIC_ROOT . '/' . ltrim((string) ($draft['original_path'] ?? ''), '/');
+                if (!is_file($path)) {
+                    throw new \RuntimeException('Please add an image.');
+                }
+            } else {
+                if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                    throw new \RuntimeException('Please add an image.');
+                }
+                $path = (string) $file['tmp_name'];
+                $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path) ?: '';
+                if (!in_array($mime, config('uploads.allowed_mimes', []), true) || @getimagesize($path) === false) {
+                    throw new \RuntimeException('Please upload a JPEG, PNG, WebP, or GIF image.');
+                }
+            }
+            $processor = new ImageProcessor();
+            $uri = $processor->previewDataUri($path, $section, $crop, (new MosaicService())->config());
+            json_response([
+                'preview' => $uri,
+                'transparent' => $processor->hasTransparency($path),
+            ]);
+        } catch (\Throwable $e) {
+            json_response(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function changeSquare(string $ref): void
+    {
+        require_post_csrf();
+        $payment = (new PaymentService())->findByRef($ref);
+        if ($payment && $payment['status'] === 'pending' && $payment['reservation_id']) {
+            (new ReservationService())->release((int) $payment['reservation_id']);
+            Database::exec('UPDATE payments SET status = "expired", updated_at = NOW() WHERE id = ? AND status = "pending"', [$payment['id']]);
+        }
+        flash('success', 'Choose a different square. Your image and details are still saved.');
+        redirect('/mosaic');
     }
 
     public function revise(string $token): void
@@ -182,6 +273,7 @@ final class MosaicController
                 'sponsor_id' => $sponsorId,
             ]);
             (new SubmissionService())->attachToPayment($payment, $payload);
+            $this->rememberDraftFromPayload($payload, $tileId);
             $url = (new StripeService())->createCheckout($payment, '/checkout/success', '/checkout/cancel');
             redirect($url);
         } catch (\Throwable $e) {
@@ -232,6 +324,15 @@ final class MosaicController
         if ($type === 'selfie' && !empty($_POST['selfie_data'])) {
             $file = $this->fileFromDataUrl((string) $_POST['selfie_data']);
         }
+        $draft = $this->draft();
+        if ((!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) && !empty($draft['original_path'])) {
+            $payload['original_path'] = $draft['original_path'];
+            $payload['mime'] = $draft['mime'] ?? 'image/jpeg';
+            $payload['width'] = $draft['width'] ?? null;
+            $payload['height'] = $draft['height'] ?? null;
+            $payload['crop'] = $this->cropFromRequest();
+            return $payload;
+        }
         if (!$file) {
             throw new \RuntimeException('Please add an image.');
         }
@@ -240,13 +341,89 @@ final class MosaicController
         $payload['mime'] = $stored['mime'];
         $payload['width'] = $stored['width'];
         $payload['height'] = $stored['height'];
-        $payload['crop'] = [
+        $payload['crop'] = $this->cropFromRequest();
+        return $payload;
+    }
+
+    private function cropFromRequest(): array
+    {
+        return [
             'x' => (float) ($_POST['crop_x'] ?? 0),
             'y' => (float) ($_POST['crop_y'] ?? 0),
             'w' => (float) ($_POST['crop_w'] ?? 1),
             'h' => (float) ($_POST['crop_h'] ?? 1),
         ];
-        return $payload;
+    }
+
+    private function draft(): ?array
+    {
+        $draft = $_SESSION['tile_draft'] ?? null;
+        return is_array($draft) ? $draft : null;
+    }
+
+    private function saveDraft(int $tileId): void
+    {
+        $type = (string) ($_POST['type'] ?? 'photo');
+        $draft = [
+            'type' => $type,
+            'from_tile_id' => $tileId,
+            'display_name' => trim((string) ($_POST['display_name'] ?? '')),
+            'contact_name' => trim((string) ($_POST['contact_name'] ?? '')),
+            'email' => trim((string) ($_POST['email'] ?? '')),
+            'phone' => trim((string) ($_POST['phone'] ?? '')),
+            'website_url' => trim((string) ($_POST['website_url'] ?? '')),
+            'is_public' => !empty($_POST['is_public']),
+            'consent' => !empty($_POST['consent']),
+            'message' => (string) ($_POST['message'] ?? ''),
+            'crop' => $this->cropFromRequest(),
+        ];
+        $existing = $this->draft();
+        if (!empty($existing['original_path'])) {
+            $draft['original_path'] = $existing['original_path'];
+            $draft['mime'] = $existing['mime'] ?? null;
+            $draft['width'] = $existing['width'] ?? null;
+            $draft['height'] = $existing['height'] ?? null;
+        }
+        if (in_array($type, ['photo', 'selfie'], true)) {
+            $file = $_FILES['image'] ?? null;
+            if ($type === 'selfie' && !empty($_POST['selfie_data'])) {
+                $file = $this->fileFromDataUrl((string) $_POST['selfie_data']);
+            }
+            if ($file && ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                $stored = (new UploadService())->storeOriginal($file);
+                $draft['original_path'] = $stored['path'];
+                $draft['mime'] = $stored['mime'];
+                $draft['width'] = $stored['width'];
+                $draft['height'] = $stored['height'];
+            }
+            if (empty($draft['original_path'])) {
+                throw new \RuntimeException('Upload an image before choosing a different square.');
+            }
+            $draft['image_url'] = '/mosaic/draft-image';
+        }
+        $_SESSION['tile_draft'] = $draft;
+    }
+
+    private function rememberDraftFromPayload(array $payload, int $tileId): void
+    {
+        $_SESSION['tile_draft'] = [
+            'type' => $payload['type'],
+            'from_tile_id' => $tileId,
+            'display_name' => $payload['display_name'],
+            'contact_name' => $payload['contact_name'],
+            'email' => $payload['email'],
+            'phone' => $payload['phone'],
+            'website_url' => $payload['website_url'],
+            'is_public' => $payload['is_public'],
+            'consent' => true,
+            'message' => $payload['text']['message'] ?? '',
+            'crop' => $payload['crop'] ?? ['x' => 0, 'y' => 0, 'w' => 1, 'h' => 1],
+            'original_path' => $payload['original_path'] ?? null,
+            'mime' => $payload['mime'] ?? null,
+            'width' => $payload['width'] ?? null,
+            'height' => $payload['height'] ?? null,
+            'image_url' => !empty($payload['original_path']) ? '/mosaic/draft-image' : null,
+        ];
     }
 
     private function fileFromDataUrl(string $dataUrl): array

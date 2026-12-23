@@ -39,7 +39,8 @@
   <?php else: ?>
     <p>No active tiles remain, so rows and columns can be changed. Reset the mosaic if you also want every removed square cleared and made available again.</p>
   <?php endif; ?>
-  <label>Tile price CAD <input name="tile_price" value="<?= e((string) ($config['tile_price_cents'] / 100)) ?>"></label>
+  <label>Tile price CAD <input name="tile_price" id="tile_price" value="<?= e((string) ($config['tile_price_cents'] / 100)) ?>"></label>
+  <p id="mosaic-totals">This layout has <?= (int) $config['rows_count'] * (int) $config['cols_count'] ?> tiles. If every tile sold, the mosaic would raise <?= e(money((int) $config['rows_count'] * (int) $config['cols_count'] * (int) $config['tile_price_cents'])) ?>.</p>
   <label>Text max characters <input type="number" name="text_max_chars" value="<?= (int) $config['text_max_chars'] ?>"></label>
   <label>Reservation minutes <input type="number" name="reservation_minutes" value="<?= (int) $config['reservation_minutes'] ?>"></label>
   <label>Tile pixels <input type="number" name="tile_pixel_size" value="<?= (int) $config['tile_pixel_size'] ?>"></label>
@@ -51,6 +52,23 @@
   <label>Live poll seconds <input type="number" name="poll_seconds" value="<?= (int) $config['poll_seconds'] ?>"></label>
   <button class="btn" type="submit">Save mosaic settings</button>
 </form>
+<script>
+(() => {
+  const rows = document.querySelector('input[name=rows_count]');
+  const cols = document.querySelector('input[name=cols_count]');
+  const price = document.getElementById('tile_price');
+  const totals = document.getElementById('mosaic-totals');
+  function money(cents) {
+    return '$' + (cents / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' CAD';
+  }
+  function update() {
+    const count = Math.max(0, Number(rows.value) || 0) * Math.max(0, Number(cols.value) || 0);
+    const cents = Math.round((Number(price.value) || 0) * 100) * count;
+    totals.textContent = 'This layout has ' + count + ' tiles. If every tile sold, the mosaic would raise ' + money(cents) + '.';
+  }
+  [rows, cols, price].forEach((input) => input && input.addEventListener('input', update));
+})();
+</script>
 <h2>Reset mosaic</h2>
 <form class="card stack" method="post">
   <?= App\Csrf::field() ?>

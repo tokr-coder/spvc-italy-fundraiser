@@ -6,11 +6,12 @@
       <h1>Text-only tile</h1>
       <p>Maximum <?= (int) $config['text_max_chars'] ?> characters. Line breaks are kept on the tile.</p>
       <label>Message
-        <textarea name="message" id="message" rows="5" maxlength="<?= (int) $config['text_max_chars'] ?>" required></textarea>
+        <textarea name="message" id="message" rows="5" maxlength="<?= (int) $config['text_max_chars'] ?>" required><?= e((string) (($draft ?? [])['message'] ?? '')) ?></textarea>
       </label>
       <p id="message-count">0 / <?= (int) $config['text_max_chars'] ?></p>
       <?php require APP_ROOT . '/views/pages/_sponsor-fields.php'; ?>
       <button class="btn" type="submit">Continue to payment</button>
+      <button class="btn btn-secondary" type="submit" name="change_square" value="1" formnovalidate>Save and choose a different square</button>
     </form>
     <aside class="card">
       <h2>Live preview</h2>
