@@ -108,21 +108,6 @@ final class SubmissionService
         log_activity('submission_approved', (string) $submissionId, 'admin', $adminId);
     }
 
-    public function reject(int $submissionId, int $adminId, string $notes): void
-    {
-        $submission = Database::one('SELECT * FROM submissions WHERE id = ?', [$submissionId]);
-        if (!$submission) {
-            throw new RuntimeException('Submission not found.');
-        }
-        (new ImageProcessor())->unpublish((int) $submission['tile_id']);
-        Database::exec('UPDATE submissions SET moderation_status = "rejected", revision_notes = ?, updated_at = NOW() WHERE id = ?', [$notes, $submissionId]);
-        Database::exec('UPDATE mosaic_tiles SET status = "rejected", public_visible = 0 WHERE id = ?', [$submission['tile_id']]);
-        Database::insert(
-            'INSERT INTO review_history (submission_id, administrator_id, action, notes, created_at) VALUES (?, ?, "reject", ?, NOW())',
-            [$submissionId, $adminId, $notes]
-        );
-    }
-
     public function requestRevision(int $submissionId, int $adminId, string $notes): string
     {
         $token = random_token();
@@ -137,10 +122,23 @@ final class SubmissionService
         );
         Database::exec('UPDATE mosaic_tiles SET status = "revision_requested", public_visible = 0 WHERE id = ?', [$submission['tile_id']]);
         Database::insert(
-            'INSERT INTO review_history (submission_id, administrator_id, action, notes, created_at) VALUES (?, ?, "request_revision", ?, NOW())',
+            'INSERT INTO review_history (submission_id, administrator_id, action, notes, created_at) VALUES (?, ?, "reject", ?, NOW())',
             [$submissionId, $adminId, $notes]
         );
         return $token;
+    }
+
+    public function rerenderTextTiles(int $adminId): int
+    {
+        $rows = Database::all(
+            'SELECT s.id FROM submissions s
+             JOIN text_tile_content t ON t.submission_id = s.id
+             WHERE s.submission_type = "text" AND s.tile_id IS NOT NULL'
+        );
+        foreach ($rows as $row) {
+            $this->regenerate((int) $row['id'], $adminId);
+        }
+        return count($rows);
     }
 
     public function removeApproved(int $submissionId, int $adminId, string $notes): void
@@ -158,7 +156,7 @@ final class SubmissionService
         );
     }
 
-    public function regenerate(int $submissionId, int $adminId): void
+    public function regenerate(int $submissionId, ?int $adminId): void
     {
         $submission = Database::one('SELECT * FROM submissions WHERE id = ?', [$submissionId]);
         if (!$submission) {

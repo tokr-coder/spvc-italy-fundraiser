@@ -8,10 +8,7 @@
         <?php if ($tile['website_url']): ?><p><a href="<?= e($tile['website_url']) ?>" rel="noopener">Sponsor website</a></p><?php endif; ?>
       <?php endif; ?>
       <?php if ($tile['submission_type'] === 'text'): ?>
-        <p><?= e($tile['headline']) ?></p>
-        <p><?= e($tile['organization']) ?></p>
-        <p><?= e($tile['message']) ?></p>
-        <p><?= e($tile['dedication']) ?></p>
+        <p><?= nl2br(e(App\Services\TextTileRenderer::messageFromContent($tile))) ?></p>
       <?php endif; ?>
       <p><a href="/mosaic">Back to the flag</a></p>
     </div>

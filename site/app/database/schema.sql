@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS tile_reservations (
 
 CREATE TABLE IF NOT EXISTS submissions (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  tile_id INT UNSIGNED NOT NULL,
+  tile_id INT UNSIGNED NULL,
   payment_id INT UNSIGNED NOT NULL,
   sponsor_id INT UNSIGNED NOT NULL,
   submission_type ENUM('photo','selfie','text') NOT NULL,

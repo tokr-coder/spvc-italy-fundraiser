@@ -4,11 +4,11 @@
       <?= App\Csrf::field() ?>
       <input type="hidden" name="type" value="text">
       <h1>Text-only tile</h1>
-      <p>Maximum <?= (int) $config['text_max_chars'] ?> characters across all fields.</p>
-      <label>Name <input name="headline" id="headline" maxlength="80"></label>
-      <label>Business or organization <input name="organization" id="organization" maxlength="80"></label>
-      <label>Short message <textarea name="message" id="message" rows="3"></textarea></label>
-      <label>Dedication <input name="dedication" id="dedication" maxlength="80"></label>
+      <p>Maximum <?= (int) $config['text_max_chars'] ?> characters. Line breaks are kept on the tile.</p>
+      <label>Message
+        <textarea name="message" id="message" rows="5" maxlength="<?= (int) $config['text_max_chars'] ?>" required></textarea>
+      </label>
+      <p id="message-count">0 / <?= (int) $config['text_max_chars'] ?></p>
       <?php require APP_ROOT . '/views/pages/_sponsor-fields.php'; ?>
       <button class="btn" type="submit">Continue to payment</button>
     </form>

@@ -1,8 +1,44 @@
 <h1>Mosaic</h1>
+<p><a href="/admin/export">Export high-resolution mosaic</a> · <a href="/mosaic/live">Open live display</a></p>
+<p>Approved tiles are shown below. Click a tile to moderate it or remove it from the public flag.</p>
+<div class="mosaic-scroll">
+  <div class="mosaic-grid admin-mosaic" style="grid-template-columns: repeat(<?= (int) $config['cols_count'] ?>, 1fr);">
+    <?php foreach ($tiles as $tile): ?>
+      <?php
+        $href = $tile['submission_id'] ? '/admin/moderation/' . (int) $tile['submission_id'] : '';
+        $classes = 'mosaic-cell ' . $tile['flag_section'];
+        if (in_array($tile['status'], ['paid_pending', 'revision_requested', 'rejected'], true)) {
+            $classes .= ' pending';
+        }
+      ?>
+      <?php if ($href): ?>
+        <a class="<?= e($classes) ?>" href="<?= e($href) ?>" title="<?= e($tile['status']) ?>">
+          <?php if (!empty($tile['public_image'])): ?>
+            <img src="/<?= e($tile['public_image']) ?>" alt="Approved tile <?= (int) $tile['id'] ?>">
+          <?php endif; ?>
+        </a>
+      <?php else: ?>
+        <span class="<?= e($classes) ?>" title="<?= e($tile['status']) ?>"></span>
+      <?php endif; ?>
+    <?php endforeach; ?>
+  </div>
+</div>
+<form class="card stack" method="post" style="margin-top:1.2rem">
+  <?= App\Csrf::field() ?>
+  <input type="hidden" name="action" value="rerender">
+  <p>Re-render text tiles after a layout change so existing messages use the tighter margins and larger type.</p>
+  <button class="btn btn-secondary" type="submit">Re-render text tiles</button>
+</form>
+<h2>Mosaic settings</h2>
 <form class="card stack" method="post">
   <?= App\Csrf::field() ?>
   <label>Rows <input type="number" name="rows_count" value="<?= (int) $config['rows_count'] ?>"></label>
   <label>Columns <input type="number" name="cols_count" value="<?= (int) $config['cols_count'] ?>"></label>
+  <?php if (!empty($blockingTiles)): ?>
+    <p>Rows and columns stay locked while <?= (int) $blockingTiles ?> square<?= (int) $blockingTiles === 1 ? ' is' : 's are' ?> reserved, awaiting approval, or approved. Removing a tile hides it. Reset the mosaic to clear every square, including removed ones, and then change the size.</p>
+  <?php else: ?>
+    <p>No active tiles remain, so rows and columns can be changed. Reset the mosaic if you also want every removed square cleared and made available again.</p>
+  <?php endif; ?>
   <label>Tile price CAD <input name="tile_price" value="<?= e((string) ($config['tile_price_cents'] / 100)) ?>"></label>
   <label>Text max characters <input type="number" name="text_max_chars" value="<?= (int) $config['text_max_chars'] ?>"></label>
   <label>Reservation minutes <input type="number" name="reservation_minutes" value="<?= (int) $config['reservation_minutes'] ?>"></label>
@@ -15,9 +51,11 @@
   <label>Live poll seconds <input type="number" name="poll_seconds" value="<?= (int) $config['poll_seconds'] ?>"></label>
   <button class="btn" type="submit">Save mosaic settings</button>
 </form>
-<p><a href="/admin/export">Export high-resolution mosaic</a> · <a href="/mosaic/live">Open live display</a></p>
-<div class="mosaic-grid" style="grid-template-columns: repeat(<?= (int) $config['cols_count'] ?>, 1fr);">
-  <?php foreach ($tiles as $tile): ?>
-    <a class="mosaic-cell <?= e($tile['flag_section']) ?>" href="<?= $tile['submission_id'] ? '/admin/moderation/' . (int) $tile['submission_id'] : '/admin/mosaic' ?>" title="<?= e($tile['status']) ?>"></a>
-  <?php endforeach; ?>
-</div>
+<h2>Reset mosaic</h2>
+<form class="card stack" method="post">
+  <?= App\Csrf::field() ?>
+  <input type="hidden" name="action" value="reset">
+  <p>Reset clears every square and rebuilds the current rows and columns. Payment records stay in the payments list. After a reset you can change the mosaic size.</p>
+  <label class="choice"><input type="checkbox" name="confirm_reset" value="1" required> I understand this clears the mosaic</label>
+  <button class="btn" type="submit">Reset mosaic</button>
+</form>
