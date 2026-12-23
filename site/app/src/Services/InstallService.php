@@ -91,7 +91,7 @@ final class InstallService
                 Database::insert(
                     'INSERT INTO journey_segments (route_id, title, description, start_km, end_km, sponsorship_cents, sort_order, status)
                      VALUES (?, ?, ?, ?, ?, ?, ?, "available")',
-                    [$routeId, $title, 'Placeholder segment. Update the route in administration when the travel plan is confirmed.', $start, $end, $cents, $i + 1]
+                    [$routeId, $title, 'Route details will be added when the travel plan is confirmed.', $start, $end, $cents, $i + 1]
                 );
             }
             $milestones = [
@@ -104,7 +104,7 @@ final class InstallService
                 Database::insert(
                     'INSERT INTO journey_milestones (route_id, title, description, km_mark, unlock_cents, is_completed, sort_order)
                      VALUES (?, ?, ?, ?, ?, 0, ?)',
-                    [$routeId, $title, 'Placeholder milestone. Add photos and stories from administration.', $km, $cents, $i + 1]
+                    [$routeId, $title, 'Photos and stories will be added as the trip moves forward.', $km, $cents, $i + 1]
                 );
             }
         }
