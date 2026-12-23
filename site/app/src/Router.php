@@ -36,6 +36,7 @@ final class Router
             'GET /donate' => [$public, 'donate'],
             'GET /mosaic' => [$mosaic, 'index'],
             'GET /mosaic/live' => [$mosaic, 'live'],
+            'GET /mosaic/qr' => [$mosaic, 'qr'],
             'GET /api/mosaic/live' => [$mosaic, 'liveApi'],
             'GET /api/mosaic/tiles' => [$mosaic, 'tilesApi'],
             'POST /api/text-preview' => [$mosaic, 'textPreview'],

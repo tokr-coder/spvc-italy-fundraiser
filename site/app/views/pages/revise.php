@@ -6,10 +6,10 @@
       <?= App\Csrf::field() ?>
       <input type="hidden" name="type" value="<?= e($submission['submission_type']) ?>">
       <?php if ($submission['submission_type'] === 'text'): ?>
-        <label>Name <input name="headline"></label>
-        <label>Organization <input name="organization"></label>
-        <label>Message <textarea name="message"></textarea></label>
-        <label>Dedication <input name="dedication"></label>
+        <label>Message
+          <textarea name="message" rows="5" maxlength="<?= (int) $config['text_max_chars'] ?>" required><?= e($message ?? '') ?></textarea>
+        </label>
+        <p>Maximum <?= (int) $config['text_max_chars'] ?> characters. Line breaks are kept on the tile.</p>
       <?php else: ?>
         <label>Replacement image <input type="file" name="image" accept="image/*" required></label>
       <?php endif; ?>

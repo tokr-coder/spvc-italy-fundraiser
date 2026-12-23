@@ -16,21 +16,16 @@ final class TextTileRenderer
         imagefilledrectangle($image, 0, 0, $size, $size, $bg);
         $this->texture($image, $palette, $styleSeed);
 
-        $headline = trim((string) ($content['headline'] ?? ''));
-        $message = trim((string) ($content['message'] ?? ''));
-        $org = trim((string) ($content['organization'] ?? ''));
-        $dedication = trim((string) ($content['dedication'] ?? ''));
-        $lines = array_values(array_filter([$headline, $org, $message, $dedication], static fn($v) => $v !== ''));
-        if (!$lines) {
-            $lines = ['Thank you'];
+        $message = self::messageFromContent($content);
+        if ($message === '') {
+            $message = 'Thank you';
         }
 
-        $fontBold = PUBLIC_ROOT . '/assets/fonts/Nunito-Bold.ttf';
-        $fontReg = PUBLIC_ROOT . '/assets/fonts/Nunito-Regular.ttf';
-        $padding = (int) round($size * 0.1);
+        $font = PUBLIC_ROOT . '/assets/fonts/Nunito-Bold.ttf';
+        $padding = max(3, (int) round($size * 0.01));
         $maxWidth = $size - ($padding * 2);
         $maxHeight = $size - ($padding * 2);
-        $fitted = $this->fit($lines, $fontBold, $fontReg, $maxWidth, $maxHeight, $size);
+        $fitted = $this->fit($message, $font, $maxWidth, $maxHeight, $size);
         if ($fitted === null) {
             imagedestroy($image);
             throw new RuntimeException('That message is too long to fit on a tile. Please shorten it.');
@@ -39,10 +34,12 @@ final class TextTileRenderer
         $color = imagecolorallocate($image, $palette['fg'][0], $palette['fg'][1], $palette['fg'][2]);
         $y = (int) (($size - $fitted['height']) / 2) + $fitted['ascent'];
         foreach ($fitted['rows'] as $row) {
-            $box = imagettfbbox($row['size'], 0, $row['font'], $row['text']);
-            $textWidth = abs($box[2] - $box[0]);
-            $x = (int) (($size - $textWidth) / 2);
-            imagettftext($image, $row['size'], 0, $x, $y, $color, $row['font'], $row['text']);
+            if ($row['text'] !== '') {
+                $box = imagettfbbox($row['size'], 0, $font, $row['text']);
+                $textWidth = abs($box[2] - $box[0]);
+                $x = (int) (($size - $textWidth) / 2);
+                imagettftext($image, $row['size'], 0, $x, $y, $color, $font, $row['text']);
+            }
             $y += $row['line_height'];
         }
 
@@ -58,65 +55,128 @@ final class TextTileRenderer
 
     public function previewDataUri(array $content, string $section, int $styleSeed, int $size = 400): string
     {
-        $tmp = sys_get_temp_dir() . '/text-preview-' . bin2hex(random_bytes(6)) . '.jpg';
         $rel = $this->render($content, $section, $styleSeed, $size);
         $abs = PUBLIC_ROOT . '/' . $rel;
         $data = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($abs));
         @unlink($abs);
-        @unlink($tmp);
         return $data;
     }
 
     public function fits(array $content, int $maxChars): bool
     {
-        $combined = trim(implode(' ', [
-            $content['headline'] ?? '',
-            $content['organization'] ?? '',
-            $content['message'] ?? '',
-            $content['dedication'] ?? '',
-        ]));
-        return mb_strlen($combined) > 0 && mb_strlen($combined) <= $maxChars + 40;
+        $message = self::messageFromContent($content);
+        return $message !== '' && mb_strlen($message) <= $maxChars;
     }
 
-    private function fit(array $lines, string $fontBold, string $fontReg, int $maxWidth, int $maxHeight, int $tileSize): ?array
+    public static function normalizeMessage(string $message): string
     {
-        $minSize = max(16, (int) round($tileSize * 0.045));
-        for ($base = (int) round($tileSize * 0.11); $base >= $minSize; $base--) {
+        $message = str_replace(["\r\n", "\r"], "\n", $message);
+        $lines = array_map(static fn(string $line): string => trim($line), explode("\n", $message));
+        $normalized = [];
+        $blank = false;
+        foreach ($lines as $line) {
+            if ($line === '') {
+                if ($normalized && !$blank) {
+                    $normalized[] = '';
+                    $blank = true;
+                }
+                continue;
+            }
+            $normalized[] = $line;
+            $blank = false;
+        }
+        return trim(implode("\n", $normalized));
+    }
+
+    public static function messageFromContent(array $content): string
+    {
+        $message = self::normalizeMessage((string) ($content['message'] ?? ''));
+        $legacy = [];
+        foreach (['headline', 'organization', 'dedication'] as $key) {
+            $value = self::normalizeMessage((string) ($content[$key] ?? ''));
+            if ($value !== '') {
+                $legacy[] = $value;
+            }
+        }
+        if (!$legacy) {
+            return $message;
+        }
+        $parts = [];
+        foreach (['headline', 'organization'] as $key) {
+            $value = self::normalizeMessage((string) ($content[$key] ?? ''));
+            if ($value !== '') {
+                $parts[] = $value;
+            }
+        }
+        if ($message !== '') {
+            $parts[] = $message;
+        }
+        $dedication = self::normalizeMessage((string) ($content['dedication'] ?? ''));
+        if ($dedication !== '') {
+            $parts[] = $dedication;
+        }
+        return implode("\n", $parts);
+    }
+
+    private function fit(string $message, string $font, int $maxWidth, int $maxHeight, int $tileSize): ?array
+    {
+        $minSize = max(12, (int) round($tileSize * 0.035));
+        $maxSize = max($minSize, (int) round($tileSize * 0.42));
+        for ($size = $maxSize; $size >= $minSize; $size--) {
+            $wrapped = $this->wrapMessage($message, $font, $size, $maxWidth);
+            if ($wrapped === null) {
+                continue;
+            }
             $rows = [];
             $height = 0;
             $ascent = 0;
-            $ok = true;
-            foreach ($lines as $i => $line) {
-                $font = $i === 0 ? $fontBold : $fontReg;
-                $size = $i === 0 ? $base : max($minSize, (int) round($base * 0.78));
-                $wrapped = $this->wrap($line, $font, $size, $maxWidth);
-                if ($wrapped === null) {
-                    $ok = false;
-                    break;
+            foreach ($wrapped as $line) {
+                $lineHeight = (int) round($size * ($line === '' ? 0.55 : 1.12));
+                if ($line !== '' && $ascent === 0) {
+                    $box = imagettfbbox($size, 0, $font, $line);
+                    $ascent = abs($box[7]);
                 }
-                foreach ($wrapped as $wline) {
-                    $box = imagettfbbox($size, 0, $font, $wline);
-                    $lineHeight = (int) round($size * 1.28);
-                    if ($ascent === 0) {
-                        $ascent = abs($box[7]);
-                    }
-                    $rows[] = ['text' => $wline, 'font' => $font, 'size' => $size, 'line_height' => $lineHeight];
-                    $height += $lineHeight;
-                }
+                $rows[] = ['text' => $line, 'size' => $size, 'line_height' => $lineHeight];
+                $height += $lineHeight;
             }
-            if ($ok && $height <= $maxHeight && count($rows) <= 8) {
+            if ($ascent === 0) {
+                $ascent = (int) round($size * 0.8);
+            }
+            if ($height <= $maxHeight) {
                 return ['rows' => $rows, 'height' => $height, 'ascent' => $ascent];
             }
         }
         return null;
     }
 
+    private function wrapMessage(string $message, string $font, int $size, int $maxWidth): ?array
+    {
+        $lines = [];
+        foreach (explode("\n", $message) as $paragraph) {
+            if ($paragraph === '') {
+                $lines[] = '';
+                continue;
+            }
+            $wrapped = $this->wrap($paragraph, $font, $size, $maxWidth);
+            if ($wrapped === null) {
+                return null;
+            }
+            foreach ($wrapped as $line) {
+                $lines[] = $line;
+            }
+        }
+        return $lines;
+    }
+
     private function wrap(string $text, string $font, int $size, int $maxWidth): ?array
     {
-        $words = preg_split('/\s+/', $text) ?: [];
+        $words = preg_split('/[^\S\n]+/u', $text) ?: [];
         $lines = [];
         $current = '';
         foreach ($words as $word) {
+            if ($word === '') {
+                continue;
+            }
             $trial = $current === '' ? $word : $current . ' ' . $word;
             $box = imagettfbbox($size, 0, $font, $trial);
             if (abs($box[2] - $box[0]) <= $maxWidth) {

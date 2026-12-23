@@ -1,3 +1,7 @@
+<?php
+$participateUrl = url('/mosaic');
+$participateLabel = preg_replace('#^https?://#', '', $participateUrl) ?: $participateUrl;
+?>
 <div class="live-shell" id="live-root" data-poll="<?= (int) $poll ?>">
   <div class="live-top">
     <strong>Italian Flag Mosaic</strong>
@@ -8,7 +12,13 @@
   </div>
   <div class="live-bottom">
     <div class="live-announce" id="live-announce"></div>
-    <span>Approved tiles only</span>
+    <div class="live-join">
+      <img class="live-qr" src="/mosaic/qr" alt="QR code to sponsor a mosaic tile" width="92" height="92">
+      <div>
+        <strong>Add your tile</strong>
+        <a href="<?= e($participateUrl) ?>"><?= e($participateLabel) ?></a>
+      </div>
+    </div>
   </div>
 </div>
 <script>window.LIVE_STATE = <?= json_encode($state, JSON_UNESCAPED_SLASHES) ?>;</script>

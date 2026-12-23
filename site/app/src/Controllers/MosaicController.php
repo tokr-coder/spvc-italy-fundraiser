@@ -40,6 +40,20 @@ final class MosaicController
         json_response((new MosaicService())->liveState());
     }
 
+    public function qr(): void
+    {
+        $options = new \chillerlan\QRCode\QROptions([
+            'outputType' => \chillerlan\QRCode\QRCode::OUTPUT_IMAGE_PNG,
+            'scale' => 6,
+            'imageBase64' => false,
+            'quietzoneSize' => 2,
+        ]);
+        header('Content-Type: image/png');
+        header('Cache-Control: public, max-age=3600');
+        echo (new \chillerlan\QRCode\QRCode($options))->render(url('/mosaic'));
+        exit;
+    }
+
     public function tilesApi(): void
     {
         (new ReservationService())->expireStale();
@@ -97,11 +111,13 @@ final class MosaicController
             return;
         }
         $tile = Database::one('SELECT * FROM mosaic_tiles WHERE id = ?', [$submission['tile_id']]);
+        $text = Database::one('SELECT * FROM text_tile_content WHERE submission_id = ?', [$submission['id']]);
         View::render('pages/revise', [
             'title' => 'Revise your tile',
             'submission' => $submission,
             'tile' => $tile,
             'config' => (new MosaicService())->config(),
+            'message' => $text ? TextTileRenderer::messageFromContent($text) : '',
         ]);
     }
 
@@ -133,10 +149,7 @@ final class MosaicController
         $section = in_array($input['section'] ?? '', ['green', 'white', 'red'], true) ? $input['section'] : 'white';
         try {
             $uri = (new TextTileRenderer())->previewDataUri([
-                'headline' => trim((string) ($input['headline'] ?? '')),
-                'message' => trim((string) ($input['message'] ?? '')),
-                'dedication' => trim((string) ($input['dedication'] ?? '')),
-                'organization' => trim((string) ($input['organization'] ?? '')),
+                'message' => TextTileRenderer::normalizeMessage((string) ($input['message'] ?? '')),
             ], $section, 42, 400);
             json_response(['preview' => $uri]);
         } catch (\Throwable $e) {
@@ -202,16 +215,16 @@ final class MosaicController
         ];
         if ($type === 'text') {
             $config = (new MosaicService())->config();
-            $text = [
-                'headline' => trim((string) ($_POST['headline'] ?? '')),
-                'message' => trim((string) ($_POST['message'] ?? '')),
-                'dedication' => trim((string) ($_POST['dedication'] ?? '')),
-                'organization' => trim((string) ($_POST['organization'] ?? '')),
-            ];
-            $combined = trim(implode(' ', $text));
-            if ($combined === '' || mb_strlen($combined) > (int) $config['text_max_chars']) {
+            $message = TextTileRenderer::normalizeMessage((string) ($_POST['message'] ?? ''));
+            if ($message === '' || mb_strlen($message) > (int) $config['text_max_chars']) {
                 throw new \RuntimeException('Please keep the tile text within the character limit.');
             }
+            $text = [
+                'headline' => '',
+                'message' => $message,
+                'dedication' => '',
+                'organization' => '',
+            ];
             $payload['text'] = $text;
             return $payload;
         }

@@ -192,14 +192,43 @@ final class AdminController
         View::render('admin/mosaic', [
             'title' => 'Mosaic',
             'config' => $mosaic->config(),
-            'tiles' => Database::all('SELECT t.*, s.moderation_status, s.submission_type FROM mosaic_tiles t LEFT JOIN submissions s ON s.id = t.submission_id ORDER BY t.row_index, t.col_index'),
+            'tiles' => Database::all(
+                'SELECT t.*, s.moderation_status, s.submission_type,
+                        CASE WHEN t.public_visible = 1 THEN CONCAT("media/tiles/tile-", t.id, ".jpg") ELSE NULL END AS public_image
+                 FROM mosaic_tiles t
+                 LEFT JOIN submissions s ON s.id = t.submission_id
+                 ORDER BY t.row_index, t.col_index'
+            ),
+            'blockingTiles' => $mosaic->blockingTileCount(),
         ], 'admin');
     }
 
     public function saveMosaic(): void
     {
-        Auth::requireAdmin();
+        $admin = Auth::requireAdmin();
         require_post_csrf();
+        if (($_POST['action'] ?? '') === 'reset') {
+            if (empty($_POST['confirm_reset'])) {
+                flash('error', 'Confirm the reset before clearing the mosaic.');
+                redirect('/admin/mosaic');
+            }
+            try {
+                (new MosaicService())->reset();
+                flash('success', 'Mosaic reset. Every square is available again, and rows and columns can be changed.');
+            } catch (\Throwable $e) {
+                flash('error', $e->getMessage());
+            }
+            redirect('/admin/mosaic');
+        }
+        if (($_POST['action'] ?? '') === 'rerender') {
+            try {
+                $count = (new SubmissionService())->rerenderTextTiles((int) $admin['id']);
+                flash('success', $count . ' text tiles re-rendered.');
+            } catch (\Throwable $e) {
+                flash('error', $e->getMessage());
+            }
+            redirect('/admin/mosaic');
+        }
         try {
             Database::exec(
                 'UPDATE mosaic_config SET tile_price_cents=?, text_max_chars=?, reservation_minutes=?, tile_pixel_size=?, export_tile_size=?, image_grayscale=?, image_brightness=?, image_contrast=?, image_tint_strength=?, poll_seconds=?, updated_at=NOW() WHERE id=1',
@@ -233,19 +262,25 @@ final class AdminController
     {
         Auth::requireAdmin();
         $status = $_GET['status'] ?? 'queue';
+        $allowed = ['queue', 'revision_requested', 'approved', 'rejected', 'all'];
+        if (!in_array($status, $allowed, true)) {
+            $status = 'queue';
+        }
         $sql = 'SELECT s.*, t.row_index, t.col_index, t.flag_section, t.status AS tile_status, p.status AS payment_status, p.public_ref, sp.display_name, sp.email
                 FROM submissions s
-                JOIN mosaic_tiles t ON t.id = s.tile_id
+                LEFT JOIN mosaic_tiles t ON t.id = s.tile_id
                 JOIN payments p ON p.id = s.payment_id
                 JOIN sponsors sp ON sp.id = s.sponsor_id';
         $params = [];
         if ($status === 'queue') {
-            $sql .= ' WHERE s.moderation_status IN ("pending","flagged","revision_requested") AND p.status = "paid"';
+            $sql .= ' WHERE s.tile_id IS NOT NULL AND s.moderation_status IN ("pending","flagged") AND p.status = "paid"';
         } elseif ($status !== 'all') {
-            $sql .= ' WHERE s.moderation_status = ?';
+            $sql .= ' WHERE s.tile_id IS NOT NULL AND s.moderation_status = ?';
             $params[] = $status;
+        } else {
+            $sql .= ' WHERE s.tile_id IS NOT NULL';
         }
-        $sql .= ' ORDER BY s.created_at DESC';
+        $sql .= $status === 'queue' ? ' ORDER BY s.created_at ASC' : ' ORDER BY s.created_at DESC';
         View::render('admin/moderation', [
             'title' => 'Moderation',
             'items' => Database::all($sql, $params),
@@ -269,6 +304,10 @@ final class AdminController
         if (!$item) {
             redirect('/admin/moderation');
         }
+        $queueCount = (int) (Database::one(
+            'SELECT COUNT(*) AS n FROM submissions s JOIN payments p ON p.id = s.payment_id
+             WHERE s.moderation_status IN ("pending","flagged") AND p.status = "paid"'
+        )['n'] ?? 0);
         View::render('admin/review', [
             'title' => 'Review submission',
             'item' => $item,
@@ -276,6 +315,7 @@ final class AdminController
             'text' => Database::one('SELECT * FROM text_tile_content WHERE submission_id = ?', [$item['id']]),
             'moderation' => Database::all('SELECT * FROM moderation_results WHERE submission_id = ? ORDER BY id DESC', [$item['id']]),
             'history' => Database::all('SELECT * FROM review_history WHERE submission_id = ? ORDER BY id DESC', [$item['id']]),
+            'queueCount' => $queueCount,
         ], 'admin');
     }
 
@@ -285,20 +325,37 @@ final class AdminController
         require_post_csrf();
         $service = new SubmissionService();
         $notes = trim((string) ($_POST['notes'] ?? ''));
+        $action = (string) ($_POST['action'] ?? '');
         try {
-            match ($_POST['action'] ?? '') {
-                'approve' => $service->approve((int) $id, (int) $admin['id'], $notes),
-                'reject' => $service->reject((int) $id, (int) $admin['id'], $notes),
-                'revise' => $service->requestRevision((int) $id, (int) $admin['id'], $notes),
-                'remove' => $service->removeApproved((int) $id, (int) $admin['id'], $notes),
-                'regenerate' => $service->regenerate((int) $id, (int) $admin['id']),
-                default => throw new \RuntimeException('Unknown action.'),
-            };
-            flash('success', 'Submission updated.');
+            if ($action === 'approve') {
+                $service->approve((int) $id, (int) $admin['id'], $notes);
+                flash('success', 'Tile approved.');
+            } elseif ($action === 'reject') {
+                $token = $service->requestRevision(
+                    (int) $id,
+                    (int) $admin['id'],
+                    $notes !== '' ? $notes : 'Please revise this tile and submit it again.'
+                );
+                flash('success', 'Sent back for revision. Share this link with the sponsor: ' . url('/mosaic/revise/' . $token));
+            } elseif ($action === 'remove') {
+                $service->removeApproved((int) $id, (int) $admin['id'], $notes);
+                flash('success', 'Tile removed from the public mosaic.');
+                redirect('/admin/mosaic');
+            } else {
+                throw new \RuntimeException('Unknown action.');
+            }
         } catch (\Throwable $e) {
             flash('error', $e->getMessage());
+            redirect('/admin/moderation/' . $id);
         }
-        redirect('/admin/moderation/' . $id);
+        $next = Database::one(
+            'SELECT s.id FROM submissions s
+             JOIN payments p ON p.id = s.payment_id
+             WHERE s.moderation_status IN ("pending","flagged") AND p.status = "paid"
+             ORDER BY s.created_at ASC
+             LIMIT 1'
+        );
+        redirect($next ? '/admin/moderation/' . $next['id'] : '/admin/moderation');
     }
 
     public function payments(): void

@@ -5,7 +5,7 @@
     <div class="tile-choice">
       <a class="card" href="/mosaic/contribute/<?= (int) $tile['id'] ?>?type=photo"><h2>Photo or logo</h2><p>Upload a photo, business logo, or other image, then crop it.</p></a>
       <a class="card" href="/mosaic/contribute/<?= (int) $tile['id'] ?>?type=selfie"><h2>Selfie</h2><p>Take a photo with your camera or upload one from your phone.</p></a>
-      <a class="card" href="/mosaic/contribute/<?= (int) $tile['id'] ?>?type=text"><h2>Text-only tile</h2><p>Share a name, dedication, or short message with a live preview.</p></a>
+      <a class="card" href="/mosaic/contribute/<?= (int) $tile['id'] ?>?type=text"><h2>Text-only tile</h2><p>Share a short message with a live preview. Line breaks are kept.</p></a>
     </div>
   </div>
 </section>

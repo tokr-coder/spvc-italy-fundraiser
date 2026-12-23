@@ -13,7 +13,7 @@ The application is PHP, MySQL, HTML, CSS, and JavaScript. It is built for typica
 - Payment confirmation and content approval are separate. Paid tiles stay hidden until an administrator approves them.
 - OpenRouter moderation flags submissions for human review. Nothing is published automatically.
 - Administration for content, journey, mosaic, moderation, payments, and sponsors.
-- Full-screen live mosaic at `/mosaic/live`.
+- Full-screen live mosaic at `/mosaic/live`, with the participation URL and QR code on screen.
 
 Placeholder names, photos, and trip notes are used until real content is supplied.
 
@@ -30,6 +30,10 @@ php -S 127.0.0.1:8080 -t site site/router.php
 ```
 
 For local payment testing, set `app.env` to `local` and `stripe.simulate` to `true`. Leave simulation off on the public site.
+
+Text tiles use one Message field. Supporters can enter line breaks. After changing text layout, use **Re-render text tiles** on the admin mosaic page so existing messages pick up the new rendering.
+
+Removing a tile hides it from the flag. Rows and columns can be changed once no reserved, pending, or approved tiles remain. Use **Reset mosaic** on the admin mosaic page to clear every square, including removed ones, and make the whole flag available again. Payments stay in the payments list.
 
 ## cPanel deployment
 
@@ -51,7 +55,7 @@ Stripe Checkout collects payment. The webhook verifies the Stripe signature and 
 
 A paid tile becomes **Paid – Pending Approval**. The fundraising total includes that payment. The public mosaic and live display show a tile only after approval.
 
-If payment fails or is abandoned, the temporary reservation expires and the tile becomes available again. If paid content is rejected, the tile stays with that transaction until an administrator requests a revision, approves a replacement, or records a refund.
+If payment fails or is abandoned, the temporary reservation expires and the tile becomes available again. Moderation is approve or reject. Reject sends the tile back to the sponsor for revision and keeps it with that transaction until a replacement is approved or a refund is recorded. After each decision the next queued tile opens.
 
 ## One-time hosting setup
 

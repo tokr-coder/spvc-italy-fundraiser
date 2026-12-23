@@ -88,11 +88,64 @@ $flagged = $mod->moderateText('hello team');
 check($flagged['flagged'] === true, 'text is flagged for human review when AI is unavailable');
 
 $renderer = new TextTileRenderer();
-$rel = $renderer->render(['headline' => 'Go team', 'message' => 'Forza', 'dedication' => '', 'organization' => ''], 'green', 7, 400);
+$sample = "James family\nsupports the trip";
+check(TextTileRenderer::normalizeMessage("James family\r\nsupports the trip") === $sample, 'message line breaks are preserved');
+$rel = $renderer->render(['message' => $sample], 'red', 7, 400);
 check(is_file(dirname(__DIR__) . '/' . $rel), 'text tiles render to an image');
+$img = imagecreatefromjpeg(dirname(__DIR__) . '/' . $rel);
+$ink = textInkBounds($img);
+check($ink !== null && ($ink['max_x'] - $ink['min_x']) > 280, 'short messages use most of the tile width');
+check($ink !== null && $ink['min_x'] <= 12 && $ink['max_x'] >= 388, 'text sits within a couple of pixels of the tile edges');
+imagedestroy($img);
+
+function textInkBounds($image): ?array
+{
+    $w = imagesx($image);
+    $h = imagesy($image);
+    $minX = $w;
+    $minY = $h;
+    $maxX = 0;
+    $maxY = 0;
+    $found = false;
+    for ($y = 0; $y < $h; $y++) {
+        for ($x = 0; $x < $w; $x++) {
+            $rgb = imagecolorat($image, $x, $y);
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+            if ($r > 230 && $g > 220 && $b > 210) {
+                $found = true;
+                $minX = min($minX, $x);
+                $minY = min($minY, $y);
+                $maxX = max($maxX, $x);
+                $maxY = max($maxY, $y);
+            }
+        }
+    }
+    return $found ? ['min_x' => $minX, 'min_y' => $minY, 'max_x' => $maxX, 'max_y' => $maxY] : null;
+}
 
 $pendingPublic = Database::one('SELECT COUNT(*) AS n FROM mosaic_tiles WHERE status = "paid_pending" AND public_visible = 1');
 check((int)$pendingPublic['n'] === 0, 'pending content is not public');
+
+$resizeBlocked = false;
+try {
+    $mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count']);
+} catch (Throwable $e) {
+    $resizeBlocked = true;
+}
+check($resizeBlocked, 'active tiles block a mosaic resize');
+Database::exec('UPDATE mosaic_tiles SET status = "removed" WHERE status <> "available"');
+$mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count']);
+$afterRemovedResize = $mosaic->config();
+check((int)$afterRemovedResize['cols_count'] === (int)$config['cols_count'], 'mosaic can be resized after every held tile is removed');
+$mosaic->reset();
+$afterReset = Database::one('SELECT COUNT(*) AS n FROM mosaic_tiles WHERE status <> "available"');
+check((int)$afterReset['n'] === 0, 'reset makes every mosaic square available');
+$mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count'] + 3);
+$resized = $mosaic->config();
+check((int)$resized['cols_count'] === (int)$config['cols_count'] + 3, 'mosaic can be resized after reset');
+$mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count']);
 
 if ($failures) {
     fwrite(STDERR, "{$failures} checks failed\n");

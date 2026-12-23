@@ -52,13 +52,39 @@ final class MosaicService
         $this->rebuildGrid((int) $config['rows_count'], (int) $config['cols_count']);
     }
 
+    public function blockingTileCount(): int
+    {
+        $row = Database::one(
+            "SELECT COUNT(*) AS n FROM mosaic_tiles
+             WHERE status NOT IN ('available', 'removed')"
+        );
+        return (int) ($row['n'] ?? 0);
+    }
+
     public function rebuildGrid(int $rows, int $cols): void
     {
-        $sold = Database::one("SELECT COUNT(*) AS n FROM mosaic_tiles WHERE status <> 'available'");
-        if ((int) ($sold['n'] ?? 0) > 0) {
-            throw new \RuntimeException('The mosaic size can only change while every tile is still available.');
+        $this->ensureDetachableTiles();
+        if ($this->blockingTileCount() > 0) {
+            throw new \RuntimeException('Reset the mosaic before changing rows or columns. Active, pending, or approved tiles are still on the flag.');
         }
+        $this->replaceGrid($rows, $cols);
+    }
+
+    public function reset(): void
+    {
+        $this->ensureDetachableTiles();
+        $config = $this->config();
+        $this->replaceGrid((int) $config['rows_count'], (int) $config['cols_count']);
+    }
+
+    private function replaceGrid(int $rows, int $cols): void
+    {
+        $visible = Database::all('SELECT id FROM mosaic_tiles WHERE public_visible = 1');
         Database::transaction(function () use ($rows, $cols) {
+            Database::exec('UPDATE submissions SET moderation_status = "removed", revision_token = NULL, tile_id = NULL, updated_at = NOW() WHERE tile_id IS NOT NULL');
+            Database::exec('DELETE FROM tile_reservations');
+            Database::exec('UPDATE mosaic_tiles SET reservation_id = NULL, payment_id = NULL, submission_id = NULL');
+            Database::exec('UPDATE payments SET tile_id = NULL, reservation_id = NULL WHERE tile_id IS NOT NULL OR reservation_id IS NOT NULL');
             Database::exec('DELETE FROM mosaic_tiles');
             for ($r = 0; $r < $rows; $r++) {
                 for ($c = 0; $c < $cols; $c++) {
@@ -70,6 +96,21 @@ final class MosaicService
             }
             Database::exec('UPDATE mosaic_config SET rows_count = ?, cols_count = ?, updated_at = NOW() WHERE id = 1', [$rows, $cols]);
         });
+        $processor = new ImageProcessor();
+        foreach ($visible as $tile) {
+            $processor->unpublish((int) $tile['id']);
+        }
+    }
+
+    private function ensureDetachableTiles(): void
+    {
+        $column = Database::one("SHOW COLUMNS FROM submissions LIKE 'tile_id'");
+        if ($column && strtoupper((string) $column['Null']) === 'YES') {
+            return;
+        }
+        Database::pdo()->exec('ALTER TABLE submissions DROP FOREIGN KEY fk_sub_tile');
+        Database::pdo()->exec('ALTER TABLE submissions MODIFY tile_id INT UNSIGNED NULL');
+        Database::pdo()->exec('ALTER TABLE submissions ADD CONSTRAINT fk_sub_tile FOREIGN KEY (tile_id) REFERENCES mosaic_tiles(id)');
     }
 
     public function tilesForPublic(): array
