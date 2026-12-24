@@ -77,10 +77,11 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .preview-box img[hidden], .preview-placeholder[hidden] { display: none; }
 .preview-placeholder { margin: 0; padding: 1rem; text-align: center; color: var(--muted); font-weight: 700; }
 .square-note { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: 0; }
-.tip { position: relative; width: max-content; }
+.tip { width: max-content; }
+.tip[open] { flex-basis: 100%; width: 100%; }
 .tip summary { list-style: none; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 800; cursor: pointer; }
 .tip summary::-webkit-details-marker { display: none; }
-.tip-popout { position: absolute; z-index: 6; left: calc(100% + .4rem); top: 50%; transform: translateY(-50%); width: 16rem; background: #132018; color: #fff; padding: .65rem .75rem; border-radius: 10px; font-weight: 600; box-shadow: var(--shadow); }
+.tip-popout { display: block; width: min(22rem, 100%); margin-top: .4rem; background: #132018; color: #fff; padding: .65rem .75rem; border-radius: 10px; font-weight: 600; }
 .tip:not([open]) .tip-popout { display: none; }
 #crop-canvas, #camera { max-width: 100%; height: auto; }
 .journey-map { width: 100%; background: #e7f0ea; border-radius: 20px; }
@@ -88,8 +89,6 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .plain-card { width: min(460px, calc(100% - 2rem)); background: #fff; padding: 1.5rem; border-radius: 18px; box-shadow: var(--shadow); }
 .placeholder { border-radius: 18px; overflow: hidden; }
 @media (max-width: 860px) {
-  .tip[open] { flex-basis: 100%; width: 100%; }
-  .tip-popout { position: static; transform: none; display: block; width: 100%; margin-top: .4rem; }
   .hero-grid, .split, .cards, .tile-choice, .footer-grid, .progress-strip-inner { grid-template-columns: 1fr; }
   .nav-toggle { display: inline-flex; }
   .site-nav { display: none; width: 100%; }
