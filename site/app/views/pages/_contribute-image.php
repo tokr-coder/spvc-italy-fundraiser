@@ -26,6 +26,14 @@ $sectionColor = match ($tile['flag_section']) {
       <?php endif; ?>
       <label>Upload image <input type="file" name="image" id="image-input" accept="image/jpeg,image/png,image/webp,image/gif" <?= $mode === 'photo' && empty($draft['original_path']) ? 'required' : '' ?>></label>
       <canvas id="crop-canvas" width="400" height="400" data-background="<?= e($sectionColor) ?>"></canvas>
+      <div class="crop-zoom">
+        <button class="btn btn-secondary btn-small" type="button" id="zoom-out" aria-label="Zoom out" disabled>−</button>
+        <label class="crop-zoom-slider">Zoom
+          <input type="range" id="zoom-slider" min="0" max="100" value="50" step="1" disabled>
+        </label>
+        <button class="btn btn-secondary btn-small" type="button" id="zoom-in" aria-label="Zoom in" disabled>+</button>
+      </div>
+      <p class="crop-hint">Drag the image to move it. Use the zoom controls, or pinch on a touch screen.</p>
       <input type="hidden" name="crop_x" id="crop_x" value="<?= e((string) ($draft['crop']['x'] ?? 0)) ?>">
       <input type="hidden" name="crop_y" id="crop_y" value="<?= e((string) ($draft['crop']['y'] ?? 0)) ?>">
       <input type="hidden" name="crop_w" id="crop_w" value="<?= e((string) ($draft['crop']['w'] ?? 1)) ?>">

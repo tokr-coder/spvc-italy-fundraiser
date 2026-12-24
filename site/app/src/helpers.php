@@ -153,3 +153,12 @@ function installed(): bool
 {
     return is_file(PUBLIC_ROOT . '/storage/installed.lock') && is_file(PUBLIC_ROOT . '/config.php');
 }
+
+function public_journey_text(string $text): string
+{
+    return match ($text) {
+        'Placeholder segment. Update the route in administration when the travel plan is confirmed.' => 'Route details will be added when the travel plan is confirmed.',
+        'Placeholder milestone. Add photos and stories from administration.' => 'Photos and stories will be added as the trip moves forward.',
+        default => $text,
+    };
+}

@@ -4,7 +4,7 @@
     <?php if (!$journey['route']): ?>
       <p>The route will appear here once it is configured.</p>
     <?php else: ?>
-      <p class="lede"><?= e($journey['route']['origin_label']) ?> to <?= e($journey['route']['destination_label']) ?> · <?= e(number_format((float) $journey['route']['total_km'])) ?> km placeholder distance, editable in administration.</p>
+      <p class="lede"><?= e($journey['route']['origin_label']) ?> to <?= e($journey['route']['destination_label']) ?> · <?= e(number_format((float) $journey['route']['total_km'])) ?> km placeholder distance.</p>
       <p><strong><?= e(number_format((float) $journey['sponsored_km'], 1)) ?> km</strong> sponsored · <?= e((string) $journey['progress']) ?>% of the route</p>
       <div class="meter" aria-hidden="true"><span style="width: <?= e((string) $journey['progress']) ?>%"></span></div>
       <svg class="journey-map" viewBox="0 0 1000 280" role="img" aria-label="Illustrated route from Grande Prairie to Pordenone">
@@ -28,7 +28,7 @@
           <article class="card">
             <h2><?= e($segment['title']) ?></h2>
             <p><?= e($segment['start_km']) ?>–<?= e($segment['end_km']) ?> km</p>
-            <p><?= nl2br(e($segment['description'])) ?></p>
+            <p><?= nl2br(e(public_journey_text((string) $segment['description']))) ?></p>
             <?php if ($segment['status'] === 'sponsored'): ?>
               <p>Sponsored<?= !empty($segment['is_public']) ? ' by ' . e($segment['display_name']) : '' ?>.</p>
             <?php else: ?>
@@ -62,7 +62,7 @@
           <article class="card">
             <h3><?= e($milestone['title']) ?></h3>
             <p><?= e($milestone['km_mark']) ?> km · <?= !empty($milestone['unlocked']) ? 'Unlocked' : 'Locked' ?></p>
-            <p><?= nl2br(e($milestone['description'])) ?></p>
+            <p><?= nl2br(e(public_journey_text((string) $milestone['description']))) ?></p>
           </article>
         <?php endforeach; ?>
       </div>
