@@ -21,6 +21,7 @@ const announceQueue = [];
 let announcing = false;
 let idleTimer = 0;
 let idleVisible = false;
+let idleJoinOrigin = null;
 
 const HOLD_MS = 4000;
 const FLY_MS = 850;
@@ -70,6 +71,7 @@ function applyLiveSettings(state) {
   if (idleVisible) {
     if (idleMessage) idleMessage.textContent = idleCopy();
     updateThermometer();
+    placeIdleJoin();
   }
 }
 
@@ -231,6 +233,7 @@ function clearIdleTimer() {
 
 function resetJoinCard() {
   if (!joinCard || !joinSlot) return;
+  idleJoinOrigin = null;
   joinCard.classList.remove('is-idle');
   joinCard.style.left = '';
   joinCard.style.top = '';
@@ -240,16 +243,58 @@ function resetJoinCard() {
   joinSlot.style.height = '';
 }
 
+function idleContentBottom() {
+  const thermo = document.getElementById('live-thermo');
+  const messageBottom = idleMessage ? idleMessage.getBoundingClientRect().bottom : 0;
+  const thermoBottom = thermo ? thermo.getBoundingClientRect().bottom : 0;
+  return Math.max(messageBottom, thermoBottom);
+}
+
+function placeIdleJoin() {
+  if (!idleVisible || !idleJoinOrigin || !joinCard || !idleLayer || !idleMessage) return;
+  const gap = 18;
+  const margin = 16;
+  idleLayer.style.paddingTop = '';
+  const messageTop = idleMessage.getBoundingClientRect().top;
+  const contentHeight = Math.max(0, idleContentBottom() - messageTop);
+  const availableWidth = window.innerWidth - margin * 2;
+  const preferred = Math.min(2.6, Math.max(2.0, (window.innerHeight * 0.28) / Math.max(idleJoinOrigin.height, 1)));
+  const maxScaleByHeight = (window.innerHeight - margin * 2 - contentHeight - gap) / Math.max(idleJoinOrigin.height, 1);
+  const scale = Math.min(
+    preferred,
+    Math.max(1, maxScaleByHeight),
+    Math.max(1, availableWidth / Math.max(idleJoinOrigin.width, 1))
+  );
+  const scaledWidth = idleJoinOrigin.width * scale;
+  const scaledHeight = idleJoinOrigin.height * scale;
+  const stackHeight = contentHeight + gap + scaledHeight;
+  const stackTop = Math.max(margin, (window.innerHeight - stackHeight) / 2);
+  idleLayer.style.paddingTop = stackTop + 'px';
+  const contentBottom = idleContentBottom();
+  const targetLeft = (window.innerWidth - scaledWidth) / 2;
+  const targetTop = Math.min(
+    window.innerHeight - scaledHeight - margin,
+    contentBottom + gap
+  );
+  const dx = targetLeft - idleJoinOrigin.left;
+  const dy = targetTop - idleJoinOrigin.top;
+  joinCard.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+}
+
 function dismissIdle() {
   clearIdleTimer();
   idleVisible = false;
-  if (idleLayer) idleLayer.hidden = true;
+  if (idleLayer) {
+    idleLayer.hidden = true;
+    idleLayer.style.paddingTop = '';
+  }
   resetJoinCard();
 }
 
 function showIdle() {
   if (announcing || idleWaitMs() <= 0 || !joinCard || !joinSlot || !idleLayer) return;
   const rect = joinCard.getBoundingClientRect();
+  idleJoinOrigin = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
   joinSlot.style.width = rect.width + 'px';
   joinSlot.style.height = rect.height + 'px';
   joinCard.classList.add('is-idle');
@@ -261,16 +306,8 @@ function showIdle() {
   updateThermometer();
   idleLayer.hidden = false;
   idleVisible = true;
-  const scale = Math.min(2.6, Math.max(2.0, (window.innerHeight * 0.30) / Math.max(rect.height, 1)));
-  const targetLeft = (window.innerWidth - rect.width * scale) / 2;
-  const targetTop = Math.min(
-    window.innerHeight - rect.height * scale - 24,
-    Math.max((window.innerHeight - rect.height * scale) / 2 + 86, 250)
-  );
-  const dx = targetLeft - rect.left;
-  const dy = targetTop - rect.top;
   requestAnimationFrame(() => {
-    joinCard.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    placeIdleJoin();
   });
 }
 
@@ -300,6 +337,7 @@ async function poll() {
       if (!announcing && !idleVisible) scheduleIdle();
     } else if (idleVisible) {
       updateThermometer();
+      placeIdleJoin();
     }
   } catch (e) {
     // Keep the last good frame on the projector if a poll fails.
@@ -309,3 +347,14 @@ async function poll() {
 render(current);
 scheduleIdle();
 setInterval(poll, Math.max(4, Number(root?.dataset.poll || 8)) * 1000);
+window.addEventListener('resize', () => {
+  if (!idleVisible || !joinSlot || !joinCard || !idleJoinOrigin) return;
+  const slot = joinSlot.getBoundingClientRect();
+  if (slot.width && slot.height) {
+    idleJoinOrigin.left = slot.left;
+    idleJoinOrigin.top = slot.top;
+    joinCard.style.left = slot.left + 'px';
+    joinCard.style.top = slot.top + 'px';
+  }
+  placeIdleJoin();
+});
