@@ -232,7 +232,7 @@ final class AdminController
         try {
             (new MosaicService())->ensureLiveIdleColumns();
             Database::exec(
-                'UPDATE mosaic_config SET tile_price_cents=?, text_max_chars=?, reservation_minutes=?, tile_pixel_size=?, export_tile_size=?, image_grayscale=?, image_brightness=?, image_contrast=?, image_tint_strength=?, poll_seconds=?, live_idle_seconds=?, live_idle_message=?, updated_at=NOW() WHERE id=1',
+                'UPDATE mosaic_config SET tile_price_cents=?, text_max_chars=?, reservation_minutes=?, tile_pixel_size=?, export_tile_size=?, image_grayscale=?, image_brightness=?, image_contrast=?, image_tint_strength=?, poll_seconds=?, live_idle_seconds=?, live_idle_message=?, live_idle_linger_seconds=?, updated_at=NOW() WHERE id=1',
                 [
                     (int) round(((float) $_POST['tile_price']) * 100),
                     (int) $_POST['text_max_chars'],
@@ -246,6 +246,7 @@ final class AdminController
                     (int) $_POST['poll_seconds'],
                     max(0, (int) ($_POST['live_idle_seconds'] ?? 60)),
                     mb_substr(trim((string) ($_POST['live_idle_message'] ?? 'Buy a Tile')) ?: 'Buy a Tile', 0, 190),
+                    max(0, (int) ($_POST['live_idle_linger_seconds'] ?? 20)),
                 ]
             );
             $rows = (int) $_POST['rows_count'];

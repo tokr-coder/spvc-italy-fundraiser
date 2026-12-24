@@ -20,6 +20,7 @@ const queued = new Set();
 const announceQueue = [];
 let announcing = false;
 let idleTimer = 0;
+let lingerTimer = 0;
 let idleVisible = false;
 let idleJoinOrigin = null;
 
@@ -51,6 +52,10 @@ function idleWaitMs() {
   return Math.max(0, Number(current.idle_seconds ?? 60)) * 1000;
 }
 
+function idleLingerMs() {
+  return Math.max(0, Number(current.idle_linger_seconds ?? 20)) * 1000;
+}
+
 function idleCopy() {
   const message = String(current.idle_message || '').trim();
   return message || 'Buy a Tile';
@@ -64,6 +69,7 @@ function applyLiveSettings(state) {
   if (!state) return;
   current.idle_seconds = state.idle_seconds;
   current.idle_message = state.idle_message;
+  current.idle_linger_seconds = state.idle_linger_seconds;
   current.raised_cents = state.raised_cents;
   current.goal_cents = state.goal_cents;
   current.remaining_cents = state.remaining_cents;
@@ -231,6 +237,13 @@ function clearIdleTimer() {
   }
 }
 
+function clearLingerTimer() {
+  if (lingerTimer) {
+    clearTimeout(lingerTimer);
+    lingerTimer = 0;
+  }
+}
+
 function resetJoinCard() {
   if (!joinCard || !joinSlot) return;
   idleJoinOrigin = null;
@@ -283,6 +296,7 @@ function placeIdleJoin() {
 
 function dismissIdle() {
   clearIdleTimer();
+  clearLingerTimer();
   idleVisible = false;
   if (idleLayer) {
     idleLayer.hidden = true;
@@ -309,10 +323,27 @@ function showIdle() {
   requestAnimationFrame(() => {
     placeIdleJoin();
   });
+  scheduleLinger();
+}
+
+function endIdleLinger() {
+  if (!idleVisible) return;
+  dismissIdle();
+  scheduleIdle();
+}
+
+function scheduleLinger() {
+  clearLingerTimer();
+  if (!idleVisible || idleLingerMs() <= 0) return;
+  lingerTimer = window.setTimeout(() => {
+    lingerTimer = 0;
+    endIdleLinger();
+  }, idleLingerMs());
 }
 
 function scheduleIdle() {
   clearIdleTimer();
+  clearLingerTimer();
   if (announcing || idleWaitMs() <= 0) {
     dismissIdle();
     return;
@@ -329,12 +360,14 @@ async function poll() {
     const state = await res.json();
     const previousWait = idleWaitMs();
     const previousMessage = idleCopy();
+    const previousLinger = idleLingerMs();
     applyLiveSettings(state);
     if (!current.version || state.version !== current.version) {
       current = Object.assign(current, state);
       render(state);
-    } else if (idleWaitMs() !== previousWait || idleCopy() !== previousMessage) {
+    } else if (idleWaitMs() !== previousWait || idleCopy() !== previousMessage || idleLingerMs() !== previousLinger) {
       if (!announcing && !idleVisible) scheduleIdle();
+      else if (idleVisible && idleLingerMs() !== previousLinger) scheduleLinger();
     } else if (idleVisible) {
       updateThermometer();
       placeIdleJoin();
