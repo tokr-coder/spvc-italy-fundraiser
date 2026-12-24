@@ -12,12 +12,12 @@ $sectionColor = match ($tile['flag_section']) {
       <?= App\Csrf::field() ?>
       <input type="hidden" name="type" value="<?= e($mode) ?>">
       <h1><?= $mode === 'selfie' ? 'Selfie tile' : 'Photo or logo tile' ?></h1>
-      <p class="square-note"><span>Square <?= (int) $tile['row_index'] + 1 ?>, <?= (int) $tile['col_index'] + 1 ?> · <?= e($tile['flag_section']) ?> section.</span>
+      <div class="square-note"><span>Square <?= (int) $tile['row_index'] + 1 ?>, <?= (int) $tile['col_index'] + 1 ?> · <?= e($tile['flag_section']) ?> section.</span>
         <details class="tip">
           <summary aria-label="About changing squares">?</summary>
           <span class="tip-popout">Use “Save and choose a different square” before payment if this tint or placement is not right.</span>
         </details>
-      </p>
+      </div>
       <?php if ($mode === 'selfie'): ?>
         <video id="camera" autoplay playsinline hidden></video>
         <button class="btn btn-secondary" type="button" id="start-camera">Use camera</button>
