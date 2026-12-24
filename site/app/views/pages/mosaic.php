@@ -6,9 +6,7 @@
       <p class="notice success">Your tile details are saved. Choose a different square to place the same image or message. The preview will use that square’s flag colour.</p>
     <?php endif; ?>
     <div class="legend">
-      <span><i class="swatch" style="background:#fff;border:1px solid #ccc"></i>Available</span>
-      <span><i class="swatch" style="background:#d9c27a"></i>Reserved or pending</span>
-      <span><i class="swatch" style="background:#0f7a43"></i>Approved</span>
+      <span><i class="swatch" style="background:#8d8d8d"></i>Reserved or pending</span>
     </div>
     <div class="mosaic-scroll">
     <div class="mosaic-grid" style="grid-template-columns: repeat(<?= (int) $config['cols_count'] ?>, 1fr);" id="mosaic-grid">
@@ -23,7 +21,7 @@
         <?php elseif ($available): ?>
           <a class="mosaic-cell <?= e($tile['flag_section']) ?>" href="/mosaic/contribute/<?= (int) $tile['id'] ?>" title="Sponsor this tile"></a>
         <?php else: ?>
-          <span class="mosaic-cell taken <?= e($tile['flag_section']) ?>" title="Reserved or awaiting approval" style="background:#d9c27a"></span>
+          <span class="mosaic-cell taken <?= e($tile['flag_section']) ?>" title="Reserved or awaiting approval"></span>
         <?php endif; ?>
       <?php endforeach; ?>
     </div>

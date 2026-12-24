@@ -64,7 +64,10 @@ label.choice input { width: auto; }
 .mosaic-cell.green { background: #009246; }
 .mosaic-cell.white { background: #fff; }
 .mosaic-cell.red { background: #ce2b37; }
-.mosaic-cell.taken { cursor: default; opacity: .92; }
+.mosaic-cell.taken { cursor: default; }
+.mosaic-cell.taken.green { background: #005c2c; }
+.mosaic-cell.taken.white { background: #8d8d8d; }
+.mosaic-cell.taken.red { background: #8a1c26; }
 .mosaic-cell img { width: 100%; height: 100%; object-fit: cover; }
 .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
 .swatch { width: 14px; height: 14px; display: inline-block; border-radius: 4px; margin-right: .3rem; }
