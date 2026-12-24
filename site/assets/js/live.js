@@ -26,9 +26,12 @@ let idleTimer = 0;
 let lingerTimer = 0;
 let idleVisible = false;
 let idleJoinOrigin = null;
+let idleDismissing = null;
 
 const HOLD_MS = 3200;
 const FLY_MS = 850;
+const IDLE_MOTION_MS = 650;
+const BREAKING_HOLD_MS = 2200;
 const BREAKING_TITLES = [
   'A NEW TILE\nHAS ARRIVED',
   'NEW\nSUPPORTER!',
@@ -217,6 +220,10 @@ function showBreakingTitle(text) {
   fitBreakingTitle();
 }
 
+function pickBreakingTitle() {
+  return BREAKING_TITLES[Math.floor(Math.random() * BREAKING_TITLES.length)];
+}
+
 function showSpotlight(tile) {
   dismissIdle();
   if (!spotlight || !spotlightImage || !spotlightName) return;
@@ -229,26 +236,18 @@ function showSpotlight(tile) {
 }
 
 async function playBreakingNews() {
-  dismissIdle();
+  await dismissIdle();
   setStageDimmed(true);
   if (!breaking || !breakingTitle || prefersReducedMotion()) {
     return;
   }
   breaking.hidden = false;
   breaking.classList.remove('is-leaving', 'is-cycle', 'is-zoomed');
-  showBreakingTitle(BREAKING_TITLES[0]);
+  showBreakingTitle(pickBreakingTitle());
   breaking.classList.add('is-visible');
   await wait(40);
   breaking.classList.add('is-zoomed');
-  await wait(1100);
-  for (let i = 1; i < BREAKING_TITLES.length; i += 1) {
-    breaking.classList.remove('is-cycle');
-    void breakingTitle.offsetWidth;
-    showBreakingTitle(BREAKING_TITLES[i]);
-    breaking.classList.add('is-cycle');
-    await wait(1100);
-  }
-  await wait(280);
+  await wait(BREAKING_HOLD_MS);
   breaking.classList.remove('is-zoomed', 'is-cycle');
   breaking.classList.add('is-leaving');
   await wait(420);
@@ -360,6 +359,17 @@ function resetJoinCard() {
   joinSlot.style.height = '';
 }
 
+function hideIdleNow() {
+  idleVisible = false;
+  if (root) root.classList.remove('is-idle');
+  if (idleLayer) {
+    idleLayer.hidden = true;
+    idleLayer.classList.remove('is-visible', 'is-leaving');
+    idleLayer.style.paddingTop = '';
+  }
+  resetJoinCard();
+}
+
 function idleContentBottom() {
   const thermo = document.getElementById('live-thermo');
   const messageBottom = idleMessage ? idleMessage.getBoundingClientRect().bottom : 0;
@@ -367,14 +377,20 @@ function idleContentBottom() {
   return Math.max(messageBottom, thermoBottom);
 }
 
+function idleStageBox() {
+  if (stage) return stage.getBoundingClientRect();
+  return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+}
+
 function placeIdleJoin() {
   if (!idleVisible || !idleJoinOrigin || !joinCard || !idleLayer || !idleMessage) return;
   const gap = 18;
   const margin = 16;
+  const box = idleStageBox();
   idleLayer.style.paddingTop = '';
   const messageTop = idleMessage.getBoundingClientRect().top;
   const contentHeight = Math.max(0, idleContentBottom() - messageTop);
-  const availableWidth = window.innerWidth - margin * 2;
+  const availableWidth = box.width - margin * 2;
   const preferred = Math.min(2.6, Math.max(2.0, (window.innerHeight * 0.28) / Math.max(idleJoinOrigin.height, 1)));
   const maxScaleByHeight = (window.innerHeight - margin * 2 - contentHeight - gap) / Math.max(idleJoinOrigin.height, 1);
   const scale = Math.min(
@@ -388,7 +404,7 @@ function placeIdleJoin() {
   const stackTop = Math.max(margin, (window.innerHeight - stackHeight) / 2);
   idleLayer.style.paddingTop = stackTop + 'px';
   const contentBottom = idleContentBottom();
-  const targetLeft = (window.innerWidth - scaledWidth) / 2;
+  const targetLeft = box.left + (box.width - scaledWidth) / 2;
   const targetTop = Math.min(
     window.innerHeight - scaledHeight - margin,
     contentBottom + gap
@@ -398,41 +414,62 @@ function placeIdleJoin() {
   joinCard.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
 }
 
-function dismissIdle() {
+async function dismissIdle() {
+  if (idleDismissing) return idleDismissing;
   clearIdleTimer();
   clearLingerTimer();
-  idleVisible = false;
-  if (idleLayer) {
-    idleLayer.hidden = true;
-    idleLayer.style.paddingTop = '';
+  const showing = idleVisible || (idleLayer && !idleLayer.hidden);
+  if (!showing) {
+    hideIdleNow();
+    return;
   }
-  resetJoinCard();
+  idleDismissing = (async () => {
+    idleVisible = false;
+    if (root) root.classList.remove('is-idle');
+    if (!prefersReducedMotion() && joinCard && idleJoinOrigin) {
+      joinCard.style.transform = 'translate(0, 0) scale(1)';
+      if (idleLayer) {
+        idleLayer.classList.remove('is-visible');
+        idleLayer.classList.add('is-leaving');
+      }
+      await wait(IDLE_MOTION_MS);
+    }
+    hideIdleNow();
+  })();
+  try {
+    await idleDismissing;
+  } finally {
+    idleDismissing = null;
+  }
 }
 
 function showIdle() {
-  if (announcing || idleWaitMs() <= 0 || !joinCard || !joinSlot || !idleLayer) return;
+  if (announcing || idleDismissing || idleWaitMs() <= 0 || !joinCard || !joinSlot || !idleLayer) return;
   const rect = joinCard.getBoundingClientRect();
   idleJoinOrigin = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
   joinSlot.style.width = rect.width + 'px';
   joinSlot.style.height = rect.height + 'px';
-  joinCard.classList.add('is-idle');
+  joinCard.style.width = rect.width + 'px';
   joinCard.style.left = rect.left + 'px';
   joinCard.style.top = rect.top + 'px';
-  joinCard.style.width = rect.width + 'px';
   joinCard.style.transform = 'translate(0, 0) scale(1)';
+  joinCard.classList.add('is-idle');
   idleMessage.textContent = idleCopy();
   updateThermometer();
   idleLayer.hidden = false;
+  idleLayer.classList.remove('is-leaving', 'is-visible');
   idleVisible = true;
+  if (root) root.classList.add('is-idle');
   requestAnimationFrame(() => {
+    idleLayer.classList.add('is-visible');
     placeIdleJoin();
   });
   scheduleLinger();
 }
 
-function endIdleLinger() {
-  if (!idleVisible) return;
-  dismissIdle();
+async function endIdleLinger() {
+  if (!idleVisible && !idleDismissing) return;
+  await dismissIdle();
   scheduleIdle();
 }
 
