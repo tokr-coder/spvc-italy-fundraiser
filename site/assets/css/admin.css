@@ -8,6 +8,7 @@
 .admin-table th, .admin-table td { overflow-wrap: anywhere; }
 .admin-table th { white-space: nowrap; }
 .admin-table input { min-width: 7rem; max-width: 10rem; }
+.admin-table .btn { white-space: nowrap; }
 .refund-form { display: grid; gap: .35rem; min-width: 8.5rem; }
 .admin-table th, .admin-table td { border-bottom: 1px solid #e2d8c4; padding: .6rem; text-align: left; vertical-align: top; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
@@ -23,6 +24,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .moderation-filters a { text-decoration: none; border: 1px solid #d7ccb6; background: #fff; color: #1b211c; border-radius: 999px; padding: .35rem .8rem; }
 .moderation-filters a.is-current { background: #132018; color: #fff; border-color: #132018; font-weight: 800; }
 .moderation-current { margin-bottom: 0; }
+.sponsor-dialog { border: 0; border-radius: 16px; padding: 0; width: min(520px, calc(100% - 2rem)); }
+.sponsor-dialog::backdrop { background: rgba(19, 32, 24, .45); }
+.sponsor-dialog form { padding: 1.2rem; }
+.sponsor-dialog h2 { margin-top: 0; }
 @media (max-width: 900px) {
   .admin-shell, .stat-grid, .review-grid { grid-template-columns: 1fr; }
   .admin-main { overflow-x: auto; }
