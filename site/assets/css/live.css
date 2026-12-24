@@ -126,12 +126,12 @@ html, body { margin: 0; height: 100%; background: #d9d9d9; color: #1c1c1c; font-
 .live-join a { color: #0b5530; font-weight: 700; word-break: break-all; }
 .live-qr { width: 92px; height: 92px; background: #fff; flex: 0 0 auto; }
 .live-breaking {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 4;
+  z-index: 8;
   display: grid;
   place-items: center;
-  background: rgba(28, 28, 28, .42);
+  background: rgba(18, 18, 18, .58);
   opacity: 0;
   pointer-events: none;
   transition: opacity .35s ease;
@@ -140,25 +140,31 @@ html, body { margin: 0; height: 100%; background: #d9d9d9; color: #1c1c1c; font-
 .live-breaking.is-visible { opacity: 1; }
 .live-breaking-title {
   margin: 0;
-  padding: 0 1.2rem;
+  padding: 0 2vw;
+  width: max-content;
   max-width: 96vw;
+  white-space: pre-line;
   font-family: "Fraunces", "Nunito", serif;
-  font-size: clamp(3rem, 12vw, 8.8rem);
+  font-size: 12vw;
   font-weight: 800;
-  line-height: .92;
-  letter-spacing: .03em;
+  line-height: .84;
+  letter-spacing: .02em;
   text-align: center;
   text-transform: uppercase;
   color: #fff8e8;
   transform: scale(.18);
   opacity: 0;
   text-shadow:
-    0 1px 0 #d4b15a,
-    0 2px 0 #c49a3a,
-    0 3px 0 #b3872c,
-    0 4px 0 #9d7322,
-    0 5px 0 #86611b,
-    0 10px 18px rgba(0, 0, 0, .45);
+    0 0.018em 0 #d4b15a,
+    0 0.036em 0 #c49a3a,
+    0 0.054em 0 #b3872c,
+    0 0.072em 0 #9d7322,
+    0 0.09em 0 #86611b,
+    0 0.14em 0.2em rgba(0, 0, 0, .5);
+}
+.live-shell.is-announcing .live-bottom {
+  opacity: 0;
+  pointer-events: none;
 }
 .live-breaking.is-zoomed .live-breaking-title {
   transform: scale(1) perspective(700px) rotateX(10deg);

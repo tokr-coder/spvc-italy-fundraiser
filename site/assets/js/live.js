@@ -30,9 +30,9 @@ let idleJoinOrigin = null;
 const HOLD_MS = 3200;
 const FLY_MS = 850;
 const BREAKING_TITLES = [
-  'A NEW TILE HAS ARRIVED',
-  'NEW SUPPORTER!',
-  'ANOTHER TILE FOR ITALY!',
+  'A NEW TILE\nHAS ARRIVED',
+  'NEW\nSUPPORTER!',
+  'ANOTHER TILE\nFOR ITALY!',
   'GRAZIE!',
 ];
 
@@ -189,6 +189,32 @@ function hideBreaking() {
 
 function setStageDimmed(on) {
   if (stage) stage.classList.toggle('is-dimmed', Boolean(on));
+  if (root) root.classList.toggle('is-announcing', Boolean(on));
+}
+
+function fitBreakingTitle() {
+  if (!breakingTitle) return;
+  const previousTransform = breakingTitle.style.transform;
+  breakingTitle.style.transform = 'none';
+  const maxW = window.innerWidth * 0.94;
+  const maxH = window.innerHeight * 0.84;
+  let low = 36;
+  let high = Math.max(low, Math.floor(Math.min(window.innerWidth * 0.5, window.innerHeight) * 1.4));
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    breakingTitle.style.fontSize = mid + 'px';
+    const fits = breakingTitle.offsetWidth <= maxW + 1 && breakingTitle.offsetHeight <= maxH + 1;
+    if (fits) low = mid;
+    else high = mid - 1;
+  }
+  breakingTitle.style.fontSize = low + 'px';
+  breakingTitle.style.transform = previousTransform;
+}
+
+function showBreakingTitle(text) {
+  if (!breakingTitle) return;
+  breakingTitle.textContent = text;
+  fitBreakingTitle();
 }
 
 function showSpotlight(tile) {
@@ -210,17 +236,17 @@ async function playBreakingNews() {
   }
   breaking.hidden = false;
   breaking.classList.remove('is-leaving', 'is-cycle', 'is-zoomed');
-  breakingTitle.textContent = BREAKING_TITLES[0];
+  showBreakingTitle(BREAKING_TITLES[0]);
   breaking.classList.add('is-visible');
   await wait(40);
   breaking.classList.add('is-zoomed');
-  await wait(780);
+  await wait(1100);
   for (let i = 1; i < BREAKING_TITLES.length; i += 1) {
     breaking.classList.remove('is-cycle');
     void breakingTitle.offsetWidth;
-    breakingTitle.textContent = BREAKING_TITLES[i];
+    showBreakingTitle(BREAKING_TITLES[i]);
     breaking.classList.add('is-cycle');
-    await wait(820);
+    await wait(1100);
   }
   await wait(280);
   breaking.classList.remove('is-zoomed', 'is-cycle');
@@ -459,6 +485,7 @@ render(current);
 scheduleIdle();
 setInterval(poll, Math.max(4, Number(root?.dataset.poll || 8)) * 1000);
 window.addEventListener('resize', () => {
+  if (breaking && !breaking.hidden) fitBreakingTitle();
   if (!idleVisible || !joinSlot || !joinCard || !idleJoinOrigin) return;
   const slot = joinSlot.getBoundingClientRect();
   if (slot.width && slot.height) {
