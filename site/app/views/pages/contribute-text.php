@@ -17,7 +17,7 @@
       <h2>Live preview</h2>
       <div class="preview-box">
         <img id="text-preview" alt="Text tile preview" hidden>
-        <p class="preview-placeholder" id="text-preview-placeholder">Type a message to see the tile.</p>
+        <p class="preview-placeholder" id="text-preview-placeholder">Type a message to preview the tile.</p>
       </div>
       <p id="text-preview-status">Type a message to preview the tile.</p>
     </aside>
