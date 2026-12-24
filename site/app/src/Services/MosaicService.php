@@ -9,6 +9,7 @@ final class MosaicService
 {
     public function config(): array
     {
+        $this->ensureLiveIdleColumns();
         $row = Database::one('SELECT * FROM mosaic_config WHERE id = 1');
         if ($row) {
             return $row;
@@ -27,7 +28,25 @@ final class MosaicService
             'image_contrast' => 12,
             'image_tint_strength' => 0.42,
             'poll_seconds' => (int) config('mosaic.poll_seconds', 8),
+            'live_idle_seconds' => (int) config('mosaic.live_idle_seconds', 60),
+            'live_idle_message' => (string) config('mosaic.live_idle_message', 'Buy a Tile'),
         ];
+    }
+
+    public function ensureLiveIdleColumns(): void
+    {
+        try {
+            $seconds = Database::one("SHOW COLUMNS FROM mosaic_config LIKE 'live_idle_seconds'");
+            if (!$seconds) {
+                Database::pdo()->exec("ALTER TABLE mosaic_config ADD COLUMN live_idle_seconds INT UNSIGNED NOT NULL DEFAULT 60 AFTER poll_seconds");
+            }
+            $message = Database::one("SHOW COLUMNS FROM mosaic_config LIKE 'live_idle_message'");
+            if (!$message) {
+                Database::pdo()->exec("ALTER TABLE mosaic_config ADD COLUMN live_idle_message VARCHAR(190) NOT NULL DEFAULT 'Buy a Tile' AFTER live_idle_seconds");
+            }
+        } catch (\Throwable) {
+            // The mosaic_config table is created during install.
+        }
     }
 
     public function sectionFor(int $col, int $cols): string
@@ -145,13 +164,11 @@ final class MosaicService
     {
         $this->ensureGrid();
         $tiles = Database::all(
-            'SELECT id, row_index, col_index, flag_section, UNIX_TIMESTAMP(updated_at) AS touched
-             FROM (
-                SELECT t.id, t.row_index, t.col_index, t.flag_section, s.updated_at
-                FROM mosaic_tiles t
-                JOIN submissions s ON s.id = t.submission_id
-                WHERE t.public_visible = 1 AND t.status = "approved" AND s.moderation_status = "approved"
-             ) approved'
+            'SELECT t.id, t.row_index, t.col_index, t.flag_section, sp.display_name, sp.is_public
+             FROM mosaic_tiles t
+             JOIN submissions s ON s.id = t.submission_id
+             LEFT JOIN sponsors sp ON sp.id = s.sponsor_id
+             WHERE t.public_visible = 1 AND t.status = "approved" AND s.moderation_status = "approved"'
         );
         $config = $this->config();
         $counts = Database::one(
@@ -175,6 +192,7 @@ final class MosaicService
                     'col' => (int) $tile['col_index'],
                     'section' => $tile['flag_section'],
                     'src' => '/media/tiles/tile-' . $tile['id'] . '.jpg',
+                    'name' => !empty($tile['is_public']) ? (string) ($tile['display_name'] ?? '') : '',
                 ];
             }, $tiles),
             'approved' => (int) ($counts['approved'] ?? 0),
@@ -182,9 +200,13 @@ final class MosaicService
             'total' => (int) ($counts['total'] ?? 0),
             'raised_cents' => $fund['raised_cents'],
             'goal_cents' => $fund['goal_cents'],
+            'remaining_cents' => max(0, (int) $fund['goal_cents'] - (int) $fund['raised_cents']),
+            'goal_reached' => (int) $fund['raised_cents'] >= (int) $fund['goal_cents'] && (int) $fund['goal_cents'] > 0,
             'announcements' => $announcements,
+            'idle_seconds' => max(0, (int) ($config['live_idle_seconds'] ?? 60)),
+            'idle_message' => trim((string) ($config['live_idle_message'] ?? 'Buy a Tile')) ?: 'Buy a Tile',
         ];
-        $payload['version'] = sha1(json_encode($payload['tiles']) . $payload['approved'] . $payload['raised_cents']);
+        $payload['version'] = sha1(json_encode($payload['tiles']) . $payload['approved'] . $payload['raised_cents'] . $payload['goal_cents']);
         return $payload;
     }
 }

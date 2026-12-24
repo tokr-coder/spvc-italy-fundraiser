@@ -53,6 +53,8 @@ return [
         'tile_pixel_size' => 400,
         'export_tile_size' => 160,
         'poll_seconds' => 8,
+        'live_idle_seconds' => 60,
+        'live_idle_message' => 'Buy a Tile',
     ],
     'fundraising' => [
         'goal_cents' => 2500000,

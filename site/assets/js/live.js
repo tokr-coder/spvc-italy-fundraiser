@@ -2,18 +2,107 @@ const root = document.getElementById('live-root');
 const grid = document.getElementById('live-mosaic');
 const progress = document.getElementById('live-progress');
 const announce = document.getElementById('live-announce');
+const spotlight = document.getElementById('live-spotlight');
+const spotlightImage = document.getElementById('live-spotlight-image');
+const spotlightName = document.getElementById('live-spotlight-name');
+const idleLayer = document.getElementById('live-idle');
+const idleMessage = document.getElementById('live-idle-message');
+const thermoFill = document.getElementById('live-thermo-fill');
+const thermoBar = document.getElementById('live-thermo-bar');
+const thermoRaised = document.getElementById('live-thermo-raised');
+const thermoRemaining = document.getElementById('live-thermo-remaining');
+const joinSlot = document.getElementById('live-join-slot');
+const joinCard = document.getElementById('live-join');
 let current = window.LIVE_STATE || { tiles: [], rows: 18, cols: 30 };
-let known = new Set();
+let primed = false;
+const revealed = new Set();
+const queued = new Set();
+const announceQueue = [];
+let announcing = false;
+let idleTimer = 0;
+let idleVisible = false;
+
+const HOLD_MS = 4000;
+const FLY_MS = 850;
 
 function money(cents) {
   return '$' + (cents / 100).toFixed(2) + ' CAD';
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function tileSrc(tile, version) {
+  return tile.src + '?v=' + encodeURIComponent(version || '');
+}
+
+function sponsorLabel(tile) {
+  const name = String(tile?.name || '').trim();
+  return name || 'A supporter';
+}
+
+function idleWaitMs() {
+  return Math.max(0, Number(current.idle_seconds ?? 60)) * 1000;
+}
+
+function idleCopy() {
+  const message = String(current.idle_message || '').trim();
+  return message || 'Buy a Tile';
+}
+
+function cellFor(tile) {
+  return grid.querySelector(`.live-cell[data-row="${tile.row}"][data-col="${tile.col}"]`);
+}
+
+function applyLiveSettings(state) {
+  if (!state) return;
+  current.idle_seconds = state.idle_seconds;
+  current.idle_message = state.idle_message;
+  current.raised_cents = state.raised_cents;
+  current.goal_cents = state.goal_cents;
+  current.remaining_cents = state.remaining_cents;
+  current.goal_reached = state.goal_reached;
+  if (idleVisible) {
+    if (idleMessage) idleMessage.textContent = idleCopy();
+    updateThermometer();
+  }
+}
+
+function thermometerPercent() {
+  const goal = Math.max(0, Number(current.goal_cents || 0));
+  const raised = Math.max(0, Number(current.raised_cents || 0));
+  if (goal <= 0) return raised > 0 ? 100 : 0;
+  return Math.max(0, Math.min(100, (raised / goal) * 100));
+}
+
+function updateThermometer() {
+  const raised = Math.max(0, Number(current.raised_cents || 0));
+  const goal = Math.max(0, Number(current.goal_cents || 0));
+  const remaining = Math.max(0, goal - raised);
+  const reached = goal > 0 && raised >= goal;
+  const percent = thermometerPercent();
+  if (thermoFill) thermoFill.style.height = percent.toFixed(1) + '%';
+  if (thermoBar) thermoBar.setAttribute('aria-valuenow', String(Math.round(percent)));
+  if (thermoRaised) thermoRaised.textContent = money(raised) + ' raised of ' + money(goal);
+  if (thermoRemaining) {
+    thermoRemaining.textContent = reached
+      ? 'Goal reached'
+      : money(remaining) + ' still needed';
+  }
+}
+
 function render(state) {
+  applyLiveSettings(state);
   grid.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
   grid.style.setProperty('--cols', String(state.cols));
   grid.style.setProperty('--rows', String(state.rows));
   const map = new Map(state.tiles.map((tile) => [`${tile.row}-${tile.col}`, tile]));
+  const incoming = [];
   const frag = document.createDocumentFragment();
   for (let r = 0; r < state.rows; r++) {
     for (let c = 0; c < state.cols; c++) {
@@ -22,13 +111,23 @@ function render(state) {
       const third = state.cols / 3;
       const section = c < third ? 'green' : c < third * 2 ? 'white' : 'red';
       cell.className = 'live-cell ' + section;
+      cell.dataset.row = String(r);
+      cell.dataset.col = String(c);
       if (tile) {
-        const img = document.createElement('img');
-        img.src = tile.src + '?v=' + encodeURIComponent(state.version);
-        img.alt = '';
-        if (!known.has(tile.id)) img.style.animation = 'place .7s ease';
-        cell.appendChild(img);
-        known.add(tile.id);
+        cell.dataset.tileId = String(tile.id);
+        if (!primed) {
+          revealed.add(tile.id);
+        } else if (!revealed.has(tile.id) && !queued.has(tile.id)) {
+          incoming.push(tile);
+          queued.add(tile.id);
+        }
+        if (revealed.has(tile.id)) {
+          const img = document.createElement('img');
+          img.src = tileSrc(tile, state.version);
+          img.alt = '';
+          if (!primed) img.style.animation = 'place .7s ease';
+          cell.appendChild(img);
+        }
       }
       frag.appendChild(cell);
     }
@@ -38,15 +137,169 @@ function render(state) {
   if (state.announcements && state.announcements[0]) {
     announce.textContent = state.announcements[0].title + ' — ' + state.announcements[0].body;
   }
+  primed = true;
+  incoming.forEach((tile) => announceQueue.push(tile));
+  if (incoming.length) {
+    dismissIdle();
+  }
+  pumpAnnouncements();
+}
+
+function hideSpotlight() {
+  if (!spotlight) return;
+  spotlight.hidden = true;
+  spotlight.classList.remove('is-visible', 'is-leaving');
+}
+
+function showSpotlight(tile) {
+  dismissIdle();
+  if (!spotlight || !spotlightImage || !spotlightName) return;
+  spotlightImage.src = tileSrc(tile, current.version);
+  spotlightImage.alt = 'New mosaic tile from ' + sponsorLabel(tile);
+  spotlightName.textContent = sponsorLabel(tile);
+  spotlight.hidden = false;
+  spotlight.classList.remove('is-leaving');
+  spotlight.classList.add('is-visible');
+}
+
+function flyTileIntoPlace(tile) {
+  const cell = cellFor(tile);
+  if (!cell || !spotlightImage || prefersReducedMotion()) {
+    return Promise.resolve();
+  }
+  const from = spotlightImage.getBoundingClientRect();
+  const to = cell.getBoundingClientRect();
+  if (!from.width || !to.width) {
+    return Promise.resolve();
+  }
+  const flyer = document.createElement('img');
+  flyer.className = 'live-flyer';
+  flyer.src = spotlightImage.src;
+  flyer.alt = '';
+  flyer.style.left = from.left + 'px';
+  flyer.style.top = from.top + 'px';
+  flyer.style.width = from.width + 'px';
+  flyer.style.height = from.height + 'px';
+  document.body.appendChild(flyer);
+  spotlight.classList.add('is-leaving');
+  const dx = to.left - from.left;
+  const dy = to.top - from.top;
+  const sx = to.width / from.width;
+  const sy = to.height / from.height;
+  const animation = flyer.animate(
+    [
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 1 },
+    ],
+    { duration: FLY_MS, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }
+  );
+  return animation.finished.catch(() => {}).then(() => flyer.remove());
+}
+
+async function announceTile(tile) {
+  const stillPresent = (current.tiles || []).some((item) => item.id === tile.id);
+  if (!stillPresent) {
+    queued.delete(tile.id);
+    return;
+  }
+  showSpotlight(tile);
+  await wait(prefersReducedMotion() ? 1200 : HOLD_MS);
+  await flyTileIntoPlace(tile);
+  revealed.add(tile.id);
+  queued.delete(tile.id);
+  hideSpotlight();
+  render(current);
+}
+
+async function pumpAnnouncements() {
+  if (announcing) return;
+  announcing = true;
+  while (announceQueue.length) {
+    const tile = announceQueue.shift();
+    await announceTile(tile);
+  }
+  announcing = false;
+  scheduleIdle();
+}
+
+function clearIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = 0;
+  }
+}
+
+function resetJoinCard() {
+  if (!joinCard || !joinSlot) return;
+  joinCard.classList.remove('is-idle');
+  joinCard.style.left = '';
+  joinCard.style.top = '';
+  joinCard.style.width = '';
+  joinCard.style.transform = '';
+  joinSlot.style.width = '';
+  joinSlot.style.height = '';
+}
+
+function dismissIdle() {
+  clearIdleTimer();
+  idleVisible = false;
+  if (idleLayer) idleLayer.hidden = true;
+  resetJoinCard();
+}
+
+function showIdle() {
+  if (announcing || idleWaitMs() <= 0 || !joinCard || !joinSlot || !idleLayer) return;
+  const rect = joinCard.getBoundingClientRect();
+  joinSlot.style.width = rect.width + 'px';
+  joinSlot.style.height = rect.height + 'px';
+  joinCard.classList.add('is-idle');
+  joinCard.style.left = rect.left + 'px';
+  joinCard.style.top = rect.top + 'px';
+  joinCard.style.width = rect.width + 'px';
+  joinCard.style.transform = 'translate(0, 0) scale(1)';
+  idleMessage.textContent = idleCopy();
+  updateThermometer();
+  idleLayer.hidden = false;
+  idleVisible = true;
+  const scale = Math.min(2.6, Math.max(2.0, (window.innerHeight * 0.30) / Math.max(rect.height, 1)));
+  const targetLeft = (window.innerWidth - rect.width * scale) / 2;
+  const targetTop = Math.min(
+    window.innerHeight - rect.height * scale - 24,
+    Math.max((window.innerHeight - rect.height * scale) / 2 + 86, 250)
+  );
+  const dx = targetLeft - rect.left;
+  const dy = targetTop - rect.top;
+  requestAnimationFrame(() => {
+    joinCard.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+  });
+}
+
+function scheduleIdle() {
+  clearIdleTimer();
+  if (announcing || idleWaitMs() <= 0) {
+    dismissIdle();
+    return;
+  }
+  idleTimer = window.setTimeout(() => {
+    idleTimer = 0;
+    showIdle();
+  }, idleWaitMs());
 }
 
 async function poll() {
   try {
     const res = await fetch('/api/mosaic/live', { cache: 'no-store' });
     const state = await res.json();
+    const previousWait = idleWaitMs();
+    const previousMessage = idleCopy();
+    applyLiveSettings(state);
     if (!current.version || state.version !== current.version) {
-      current = state;
+      current = Object.assign(current, state);
       render(state);
+    } else if (idleWaitMs() !== previousWait || idleCopy() !== previousMessage) {
+      if (!announcing && !idleVisible) scheduleIdle();
+    } else if (idleVisible) {
+      updateThermometer();
     }
   } catch (e) {
     // Keep the last good frame on the projector if a poll fails.
@@ -54,4 +307,5 @@ async function poll() {
 }
 
 render(current);
+scheduleIdle();
 setInterval(poll, Math.max(4, Number(root?.dataset.poll || 8)) * 1000);

@@ -129,6 +129,8 @@ CREATE TABLE IF NOT EXISTS mosaic_config (
   image_contrast INT NOT NULL DEFAULT 12,
   image_tint_strength DECIMAL(4,2) NOT NULL DEFAULT 0.42,
   poll_seconds INT UNSIGNED NOT NULL DEFAULT 8,
+  live_idle_seconds INT UNSIGNED NOT NULL DEFAULT 60,
+  live_idle_message VARCHAR(190) NOT NULL DEFAULT 'Buy a Tile',
   updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

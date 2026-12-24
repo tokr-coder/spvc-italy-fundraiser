@@ -50,6 +50,9 @@
   <label>Contrast <input type="number" name="image_contrast" value="<?= (int) $config['image_contrast'] ?>"></label>
   <label>Tint strength <input name="image_tint_strength" value="<?= e((string) $config['image_tint_strength']) ?>"></label>
   <label>Live poll seconds <input type="number" name="poll_seconds" value="<?= (int) $config['poll_seconds'] ?>"></label>
+  <label>Live idle wait seconds <input type="number" min="0" name="live_idle_seconds" value="<?= (int) ($config['live_idle_seconds'] ?? 60) ?>"></label>
+  <label>Live idle message <input name="live_idle_message" maxlength="190" value="<?= e((string) ($config['live_idle_message'] ?? 'Buy a Tile')) ?>"></label>
+  <p>After the live display has gone this many seconds without a newly revealed tile, the QR code and link zoom to the centre with the idle message. Set the wait to 0 to leave the QR in the bottom bar.</p>
   <button class="btn" type="submit">Save mosaic settings</button>
 </form>
 <script>

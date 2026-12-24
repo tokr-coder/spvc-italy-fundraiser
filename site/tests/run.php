@@ -151,6 +151,77 @@ imagedestroy($placedImg);
 $pendingPublic = Database::one('SELECT COUNT(*) AS n FROM mosaic_tiles WHERE status = "paid_pending" AND public_visible = 1');
 check((int)$pendingPublic['n'] === 0, 'pending content is not public');
 
+$publicTile = Database::one('SELECT id, flag_section FROM mosaic_tiles WHERE status = "available" ORDER BY id LIMIT 1');
+$privateTile = Database::one('SELECT id, flag_section FROM mosaic_tiles WHERE status = "available" AND id <> ? ORDER BY id LIMIT 1', [$publicTile['id']]);
+$publicSponsor = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['North Peace Credit Union', 'North Peace Credit Union', 'public-live@example.com']
+);
+$privateSponsor = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 0, NOW(), NOW())',
+    ['Hidden Family', 'Hidden Family', 'private-live@example.com']
+);
+$publicPath = (new TextTileRenderer())->render(['message' => 'Public live tile'], $publicTile['flag_section'], 11, 400);
+$privatePath = (new TextTileRenderer())->render(['message' => 'Private live tile'], $privateTile['flag_section'], 12, 400);
+$publicPayment = $payments->createPending([
+    'purpose' => 'tile',
+    'amount_cents' => 2500,
+    'currency' => 'CAD',
+    'email' => 'public-live@example.com',
+    'tile_id' => $publicTile['id'],
+    'sponsor_id' => $publicSponsor,
+]);
+$privatePayment = $payments->createPending([
+    'purpose' => 'tile',
+    'amount_cents' => 2500,
+    'currency' => 'CAD',
+    'email' => 'private-live@example.com',
+    'tile_id' => $privateTile['id'],
+    'sponsor_id' => $privateSponsor,
+]);
+$publicSubmission = Database::insert(
+    'INSERT INTO submissions (tile_id, payment_id, sponsor_id, submission_type, moderation_status, consent_publish, created_at, updated_at)
+     VALUES (?, ?, ?, "text", "approved", 1, NOW(), NOW())',
+    [$publicTile['id'], $publicPayment['id'], $publicSponsor]
+);
+$privateSubmission = Database::insert(
+    'INSERT INTO submissions (tile_id, payment_id, sponsor_id, submission_type, moderation_status, consent_publish, created_at, updated_at)
+     VALUES (?, ?, ?, "text", "approved", 1, NOW(), NOW())',
+    [$privateTile['id'], $privatePayment['id'], $privateSponsor]
+);
+Database::insert(
+    'INSERT INTO text_tile_content (submission_id, headline, message, dedication, organization, rendered_path, style_seed, created_at)
+     VALUES (?, "", ?, "", "", ?, 11, NOW())',
+    [$publicSubmission, 'Public live tile', $publicPath]
+);
+Database::insert(
+    'INSERT INTO text_tile_content (submission_id, headline, message, dedication, organization, rendered_path, style_seed, created_at)
+     VALUES (?, "", ?, "", "", ?, 12, NOW())',
+    [$privateSubmission, 'Private live tile', $privatePath]
+);
+$processor->publishCopy($publicPath, (int) $publicTile['id']);
+$processor->publishCopy($privatePath, (int) $privateTile['id']);
+Database::exec('UPDATE mosaic_tiles SET status = "approved", public_visible = 1, submission_id = ? WHERE id = ?', [$publicSubmission, $publicTile['id']]);
+Database::exec('UPDATE mosaic_tiles SET status = "approved", public_visible = 1, submission_id = ? WHERE id = ?', [$privateSubmission, $privateTile['id']]);
+$live = $mosaic->liveState();
+$liveById = [];
+foreach ($live['tiles'] as $liveTile) {
+    $liveById[(int) $liveTile['id']] = $liveTile;
+}
+check(($liveById[(int) $publicTile['id']]['name'] ?? null) === 'North Peace Credit Union', 'live mosaic includes a public sponsor name');
+check(($liveById[(int) $privateTile['id']]['name'] ?? null) === '', 'live mosaic hides a private sponsor name');
+Database::exec('UPDATE mosaic_config SET live_idle_seconds = 60, live_idle_message = ? WHERE id = 1', ['Buy a Tile']);
+$live = $mosaic->liveState();
+check((int) ($live['idle_seconds'] ?? -1) === 60, 'live mosaic defaults the idle wait to 60 seconds');
+check(($live['idle_message'] ?? '') === 'Buy a Tile', 'live mosaic defaults the idle message to Buy a Tile');
+Database::exec('UPDATE mosaic_config SET live_idle_seconds = 12, live_idle_message = ? WHERE id = 1', ['Scan to sponsor']);
+$liveAfterIdle = $mosaic->liveState();
+check((int) $liveAfterIdle['idle_seconds'] === 12, 'live mosaic uses the configured idle wait');
+check(($liveAfterIdle['idle_message'] ?? '') === 'Scan to sponsor', 'live mosaic uses the configured idle message');
+check((int) ($liveAfterIdle['goal_cents'] ?? 0) === (int) (new FundraisingService())->summary()['goal_cents'], 'live mosaic thermometer uses the fundraising goal');
+check((int) ($liveAfterIdle['remaining_cents'] ?? -1) === max(0, (int) $liveAfterIdle['goal_cents'] - (int) $liveAfterIdle['raised_cents']), 'live mosaic reports the remaining distance to the goal');
+check(empty($liveAfterIdle['goal_reached']), 'live mosaic reports the goal as unmet while raised is below the goal');
+
 $resizeBlocked = false;
 try {
     $mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count']);
