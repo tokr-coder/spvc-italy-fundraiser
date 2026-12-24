@@ -15,9 +15,12 @@
     </form>
     <aside class="card">
       <h2>Live preview</h2>
-      <div class="preview-box"><img id="text-preview" alt="Text tile preview"></div>
-      <p id="text-preview-status"></p>
+      <div class="preview-box">
+        <img id="text-preview" alt="Text tile preview" hidden>
+        <p class="preview-placeholder" id="text-preview-placeholder">Type a message to preview the tile.</p>
+      </div>
+      <p id="text-preview-status">Type a message to preview the tile.</p>
     </aside>
   </div>
 </section>
-<script src="/assets/js/text-preview.js"></script>
+<script src="<?= e(asset('js/text-preview.js')) ?>"></script>

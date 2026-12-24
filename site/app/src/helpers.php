@@ -49,7 +49,10 @@ function url(string $path = '/'): string
 
 function asset(string $path): string
 {
-    return '/assets/' . ltrim($path, '/');
+    $relative = ltrim($path, '/');
+    $file = PUBLIC_ROOT . '/assets/' . $relative;
+    $version = is_file($file) ? (string) filemtime($file) : '1';
+    return '/assets/' . $relative . '?v=' . rawurlencode($version);
 }
 
 function redirect(string $path, int $code = 302): never

@@ -12,7 +12,12 @@ $sectionColor = match ($tile['flag_section']) {
       <?= App\Csrf::field() ?>
       <input type="hidden" name="type" value="<?= e($mode) ?>">
       <h1><?= $mode === 'selfie' ? 'Selfie tile' : 'Photo or logo tile' ?></h1>
-      <p>Square <?= (int) $tile['row_index'] + 1 ?>, <?= (int) $tile['col_index'] + 1 ?> · <?= e($tile['flag_section']) ?> section. Use “Save and choose a different square” before payment if this tint or placement is not right.</p>
+      <div class="square-note"><span>Square <?= (int) $tile['row_index'] + 1 ?>, <?= (int) $tile['col_index'] + 1 ?> · <?= e($tile['flag_section']) ?> section.</span>
+        <details class="tip">
+          <summary aria-label="About changing squares">?</summary>
+          <span class="tip-popout">Use “Save and choose a different square” before payment if this tint or placement is not right.</span>
+        </details>
+      </div>
       <?php if ($mode === 'selfie'): ?>
         <video id="camera" autoplay playsinline hidden></video>
         <button class="btn btn-secondary" type="button" id="start-camera">Use camera</button>
@@ -39,10 +44,10 @@ $sectionColor = match ($tile['flag_section']) {
     </form>
     <aside class="card">
       <h2>Mosaic preview</h2>
-      <p>This preview uses the same crop and colour treatment as the public tile. Transparent logos keep their own colours and sit on the flag background.</p>
+      <p>This preview uses the same crop and colour treatment as the public tile. Use a PNG logo with transparency to keep the logo colours and sit on the flag background.</p>
       <div class="preview-box"><img id="preview-image" alt="Processed mosaic tile preview" hidden></div>
       <p id="preview-status">Upload an image to see the finished tile.</p>
     </aside>
   </div>
 </section>
-<script src="/assets/js/crop.js"></script>
+<script src="<?= e(asset('js/crop.js')) ?>"></script>

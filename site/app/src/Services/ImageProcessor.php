@@ -142,15 +142,20 @@ final class ImageProcessor
         $w = imagesx($image);
         $h = imagesy($image);
         $step = max(1, (int) floor(min($w, $h) / 500));
+        $sampled = 0;
+        $transparent = 0;
         for ($y = 0; $y < $h; $y += $step) {
             for ($x = 0; $x < $w; $x += $step) {
+                $sampled++;
                 $alpha = (imagecolorat($image, $x, $y) >> 24) & 0x7F;
                 if ($alpha > 0) {
-                    return true;
+                    $transparent++;
                 }
             }
         }
-        return false;
+        // A logo needs a real transparent area. A few stray transparent pixels
+        // should still get the normal mosaic tint.
+        return $sampled > 0 && ($transparent / $sampled) >= 0.02;
     }
 
     private function sectionColor(string $section): array

@@ -42,7 +42,6 @@ final class Router
             'POST /api/text-preview' => [$mosaic, 'textPreview'],
             'POST /api/image-preview' => [$mosaic, 'imagePreview'],
             'GET /mosaic/draft-image' => [$mosaic, 'draftImage'],
-            'POST /mosaic/change-square/{ref}' => [$mosaic, 'changeSquare'],
             'GET /mosaic/tile/{id}' => [$mosaic, 'tile'],
             'GET /mosaic/contribute/{id}' => [$mosaic, 'contribute'],
             'POST /mosaic/contribute/{id}' => [$mosaic, 'submit'],
