@@ -1,15 +1,18 @@
 const root = document.getElementById('live-root');
+const stage = document.querySelector('.live-stage');
+const flag = document.getElementById('live-flag');
 const grid = document.getElementById('live-mosaic');
-const progress = document.getElementById('live-progress');
-const announce = document.getElementById('live-announce');
 const spotlight = document.getElementById('live-spotlight');
 const spotlightImage = document.getElementById('live-spotlight-image');
 const spotlightName = document.getElementById('live-spotlight-name');
+const breaking = document.getElementById('live-breaking');
+const breakingTitle = document.getElementById('live-breaking-title');
 const idleLayer = document.getElementById('live-idle');
 const idleMessage = document.getElementById('live-idle-message');
 const thermoFill = document.getElementById('live-thermo-fill');
 const thermoBar = document.getElementById('live-thermo-bar');
 const thermoRaised = document.getElementById('live-thermo-raised');
+const thermoGoal = document.getElementById('live-thermo-goal');
 const thermoRemaining = document.getElementById('live-thermo-remaining');
 const joinSlot = document.getElementById('live-join-slot');
 const joinCard = document.getElementById('live-join');
@@ -24,8 +27,14 @@ let lingerTimer = 0;
 let idleVisible = false;
 let idleJoinOrigin = null;
 
-const HOLD_MS = 4000;
+const HOLD_MS = 3200;
 const FLY_MS = 850;
+const BREAKING_TITLES = [
+  'A NEW TILE HAS ARRIVED',
+  'NEW SUPPORTER!',
+  'ANOTHER TILE FOR ITALY!',
+  'GRAZIE!',
+];
 
 function money(cents) {
   return '$' + (cents / 100).toFixed(2) + ' CAD';
@@ -65,6 +74,17 @@ function cellFor(tile) {
   return grid.querySelector(`.live-cell[data-row="${tile.row}"][data-col="${tile.col}"]`);
 }
 
+function hashCell(row, col) {
+  return ((row * 73856093) ^ (col * 19349663)) >>> 0;
+}
+
+function decorateCell(cell, row, col) {
+  const hash = hashCell(row, col);
+  const radii = ['1px 2px 1px 3px', '2px 1px 3px 1px', '1px 3px 2px 1px', '3px 1px 1px 2px'];
+  cell.dataset.shade = String(hash % 6);
+  cell.style.setProperty('--radius', radii[(hash >> 6) % radii.length]);
+}
+
 function applyLiveSettings(state) {
   if (!state) return;
   current.idle_seconds = state.idle_seconds;
@@ -96,12 +116,13 @@ function updateThermometer() {
   const percent = thermometerPercent();
   if (thermoFill) thermoFill.style.height = percent.toFixed(1) + '%';
   if (thermoBar) thermoBar.setAttribute('aria-valuenow', String(Math.round(percent)));
-  if (thermoRaised) thermoRaised.textContent = money(raised) + ' raised of ' + money(goal);
+  if (thermoRaised) thermoRaised.textContent = money(raised);
+  if (thermoGoal) thermoGoal.textContent = 'of ' + money(goal) + ' goal';
   if (thermoRemaining) {
-    thermoRemaining.textContent = reached
-      ? 'Goal reached'
-      : money(remaining) + ' still needed';
+    thermoRemaining.textContent = reached ? 'Goal reached' : money(remaining);
   }
+  const remainingKicker = document.querySelector('.live-thermo-kicker-remaining');
+  if (remainingKicker) remainingKicker.hidden = reached;
 }
 
 function render(state) {
@@ -109,6 +130,10 @@ function render(state) {
   grid.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
   grid.style.setProperty('--cols', String(state.cols));
   grid.style.setProperty('--rows', String(state.rows));
+  if (flag) {
+    flag.style.setProperty('--cols', String(state.cols));
+    flag.style.setProperty('--rows', String(state.rows));
+  }
   const map = new Map(state.tiles.map((tile) => [`${tile.row}-${tile.col}`, tile]));
   const incoming = [];
   const frag = document.createDocumentFragment();
@@ -121,6 +146,7 @@ function render(state) {
       cell.className = 'live-cell ' + section;
       cell.dataset.row = String(r);
       cell.dataset.col = String(c);
+      decorateCell(cell, r, c);
       if (tile) {
         cell.dataset.tileId = String(tile.id);
         if (!primed) {
@@ -141,10 +167,6 @@ function render(state) {
     }
   }
   grid.replaceChildren(frag);
-  progress.textContent = `${state.approved} / ${state.total} tiles · ${money(state.raised_cents)}`;
-  if (state.announcements && state.announcements[0]) {
-    announce.textContent = state.announcements[0].title + ' — ' + state.announcements[0].body;
-  }
   primed = true;
   incoming.forEach((tile) => announceQueue.push(tile));
   if (incoming.length) {
@@ -156,7 +178,17 @@ function render(state) {
 function hideSpotlight() {
   if (!spotlight) return;
   spotlight.hidden = true;
-  spotlight.classList.remove('is-visible', 'is-leaving');
+  spotlight.classList.remove('is-visible', 'is-leaving', 'is-pulse');
+}
+
+function hideBreaking() {
+  if (!breaking) return;
+  breaking.hidden = true;
+  breaking.classList.remove('is-visible', 'is-zoomed', 'is-cycle', 'is-leaving');
+}
+
+function setStageDimmed(on) {
+  if (stage) stage.classList.toggle('is-dimmed', Boolean(on));
 }
 
 function showSpotlight(tile) {
@@ -166,8 +198,35 @@ function showSpotlight(tile) {
   spotlightImage.alt = 'New mosaic tile from ' + sponsorLabel(tile);
   spotlightName.textContent = sponsorLabel(tile);
   spotlight.hidden = false;
-  spotlight.classList.remove('is-leaving');
+  spotlight.classList.remove('is-leaving', 'is-pulse');
   spotlight.classList.add('is-visible');
+}
+
+async function playBreakingNews() {
+  dismissIdle();
+  setStageDimmed(true);
+  if (!breaking || !breakingTitle || prefersReducedMotion()) {
+    return;
+  }
+  breaking.hidden = false;
+  breaking.classList.remove('is-leaving', 'is-cycle', 'is-zoomed');
+  breakingTitle.textContent = BREAKING_TITLES[0];
+  breaking.classList.add('is-visible');
+  await wait(40);
+  breaking.classList.add('is-zoomed');
+  await wait(780);
+  for (let i = 1; i < BREAKING_TITLES.length; i += 1) {
+    breaking.classList.remove('is-cycle');
+    void breakingTitle.offsetWidth;
+    breakingTitle.textContent = BREAKING_TITLES[i];
+    breaking.classList.add('is-cycle');
+    await wait(820);
+  }
+  await wait(280);
+  breaking.classList.remove('is-zoomed', 'is-cycle');
+  breaking.classList.add('is-leaving');
+  await wait(420);
+  hideBreaking();
 }
 
 function flyTileIntoPlace(tile) {
@@ -204,18 +263,35 @@ function flyTileIntoPlace(tile) {
   return animation.finished.catch(() => {}).then(() => flyer.remove());
 }
 
+function clearTargetGlow() {
+  grid.querySelectorAll('.live-cell.is-target').forEach((cell) => cell.classList.remove('is-target'));
+}
+
 async function announceTile(tile) {
   const stillPresent = (current.tiles || []).some((item) => item.id === tile.id);
   if (!stillPresent) {
     queued.delete(tile.id);
     return;
   }
+  await playBreakingNews();
   showSpotlight(tile);
+  if (!prefersReducedMotion() && spotlight) {
+    spotlight.classList.add('is-pulse');
+  }
   await wait(prefersReducedMotion() ? 1200 : HOLD_MS);
+  if (spotlight) spotlight.classList.remove('is-pulse');
+  const cell = cellFor(tile);
+  if (cell && !prefersReducedMotion()) {
+    cell.classList.add('is-target');
+    await wait(780);
+  }
   await flyTileIntoPlace(tile);
   revealed.add(tile.id);
   queued.delete(tile.id);
   hideSpotlight();
+  hideBreaking();
+  setStageDimmed(false);
+  clearTargetGlow();
   render(current);
 }
 
@@ -227,6 +303,8 @@ async function pumpAnnouncements() {
     await announceTile(tile);
   }
   announcing = false;
+  setStageDimmed(false);
+  hideBreaking();
   scheduleIdle();
 }
 
