@@ -52,4 +52,4 @@ $message = $text ? App\Services\TextTileRenderer::messageFromContent($text) : ''
     <p class="muted">Approve publishes the tile. Reject sends it back to the sponsor for revision. Shortcuts: A approve, R reject.</p>
   <?php endif; ?>
 </form>
-<script src="/assets/js/review.js"></script>
+<script src="<?= e(asset('js/review.js')) ?>"></script>

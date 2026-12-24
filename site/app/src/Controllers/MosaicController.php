@@ -181,18 +181,6 @@ final class MosaicController
         }
     }
 
-    public function changeSquare(string $ref): void
-    {
-        require_post_csrf();
-        $payment = (new PaymentService())->findByRef($ref);
-        if ($payment && $payment['status'] === 'pending' && $payment['reservation_id']) {
-            (new ReservationService())->release((int) $payment['reservation_id']);
-            Database::exec('UPDATE payments SET status = "expired", updated_at = NOW() WHERE id = ? AND status = "pending"', [$payment['id']]);
-        }
-        flash('success', 'Choose a different square. Your image and details are still saved.');
-        redirect('/mosaic');
-    }
-
     public function revise(string $token): void
     {
         $submission = Database::one('SELECT * FROM submissions WHERE revision_token = ? AND moderation_status = "revision_requested"', [$token]);

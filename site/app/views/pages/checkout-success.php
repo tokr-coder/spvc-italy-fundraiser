@@ -10,4 +10,4 @@
     <p>We could not find that payment reference.</p>
   <?php endif; ?>
 </div></section>
-<script src="/assets/js/payment-status.js"></script>
+<script src="<?= e(asset('js/payment-status.js')) ?>"></script>
