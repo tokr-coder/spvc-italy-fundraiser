@@ -51,16 +51,16 @@ $smokeSrc = asset('img/live-smoke.png');
       </div>
     </div>
   </div>
-  <div class="live-bottom">
+  <aside class="live-sidebar" id="live-sidebar">
     <div class="live-join-slot" id="live-join-slot">
       <div class="live-join" id="live-join">
-        <img class="live-qr" src="/mosaic/qr" alt="QR code to sponsor a mosaic tile" width="92" height="92">
-        <div>
+        <img class="live-qr" src="/mosaic/qr" alt="QR code to sponsor a mosaic tile" width="128" height="128">
+        <div class="live-join-copy">
           <strong>Add your tile</strong>
           <a href="<?= e($participateUrl) ?>"><?= e($participateLabel) ?></a>
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 </div>
 <script>window.LIVE_STATE = <?= json_encode($state, JSON_UNESCAPED_SLASHES) ?>;</script>
