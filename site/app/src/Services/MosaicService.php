@@ -30,6 +30,7 @@ final class MosaicService
             'poll_seconds' => (int) config('mosaic.poll_seconds', 8),
             'live_idle_seconds' => (int) config('mosaic.live_idle_seconds', 60),
             'live_idle_message' => (string) config('mosaic.live_idle_message', 'Buy a Tile'),
+            'live_idle_linger_seconds' => (int) config('mosaic.live_idle_linger_seconds', 20),
         ];
     }
 
@@ -43,6 +44,10 @@ final class MosaicService
             $message = Database::one("SHOW COLUMNS FROM mosaic_config LIKE 'live_idle_message'");
             if (!$message) {
                 Database::pdo()->exec("ALTER TABLE mosaic_config ADD COLUMN live_idle_message VARCHAR(190) NOT NULL DEFAULT 'Buy a Tile' AFTER live_idle_seconds");
+            }
+            $linger = Database::one("SHOW COLUMNS FROM mosaic_config LIKE 'live_idle_linger_seconds'");
+            if (!$linger) {
+                Database::pdo()->exec("ALTER TABLE mosaic_config ADD COLUMN live_idle_linger_seconds INT UNSIGNED NOT NULL DEFAULT 20 AFTER live_idle_message");
             }
         } catch (\Throwable) {
             // The mosaic_config table is created during install.
@@ -205,6 +210,7 @@ final class MosaicService
             'announcements' => $announcements,
             'idle_seconds' => max(0, (int) ($config['live_idle_seconds'] ?? 60)),
             'idle_message' => trim((string) ($config['live_idle_message'] ?? 'Buy a Tile')) ?: 'Buy a Tile',
+            'idle_linger_seconds' => max(0, (int) ($config['live_idle_linger_seconds'] ?? 20)),
         ];
         $payload['version'] = sha1(json_encode($payload['tiles']) . $payload['approved'] . $payload['raised_cents'] . $payload['goal_cents']);
         return $payload;

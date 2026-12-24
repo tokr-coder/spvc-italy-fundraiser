@@ -221,14 +221,16 @@ foreach ($live['tiles'] as $liveTile) {
 }
 check(($liveById[(int) $publicTile['id']]['name'] ?? null) === 'North Peace Credit Union', 'live mosaic includes a public sponsor name');
 check(($liveById[(int) $privateTile['id']]['name'] ?? null) === '', 'live mosaic hides a private sponsor name');
-Database::exec('UPDATE mosaic_config SET live_idle_seconds = 60, live_idle_message = ? WHERE id = 1', ['Buy a Tile']);
+Database::exec('UPDATE mosaic_config SET live_idle_seconds = 60, live_idle_message = ?, live_idle_linger_seconds = 20 WHERE id = 1', ['Buy a Tile']);
 $live = $mosaic->liveState();
 check((int) ($live['idle_seconds'] ?? -1) === 60, 'live mosaic defaults the idle wait to 60 seconds');
 check(($live['idle_message'] ?? '') === 'Buy a Tile', 'live mosaic defaults the idle message to Buy a Tile');
-Database::exec('UPDATE mosaic_config SET live_idle_seconds = 12, live_idle_message = ? WHERE id = 1', ['Scan to sponsor']);
+check((int) ($live['idle_linger_seconds'] ?? -1) === 20, 'live mosaic defaults the idle linger to 20 seconds');
+Database::exec('UPDATE mosaic_config SET live_idle_seconds = 12, live_idle_message = ?, live_idle_linger_seconds = 8 WHERE id = 1', ['Scan to sponsor']);
 $liveAfterIdle = $mosaic->liveState();
 check((int) $liveAfterIdle['idle_seconds'] === 12, 'live mosaic uses the configured idle wait');
 check(($liveAfterIdle['idle_message'] ?? '') === 'Scan to sponsor', 'live mosaic uses the configured idle message');
+check((int) $liveAfterIdle['idle_linger_seconds'] === 8, 'live mosaic uses the configured idle linger');
 check((int) ($liveAfterIdle['goal_cents'] ?? 0) === (int) (new FundraisingService())->summary()['goal_cents'], 'live mosaic thermometer uses the fundraising goal');
 check((int) ($liveAfterIdle['remaining_cents'] ?? -1) === max(0, (int) $liveAfterIdle['goal_cents'] - (int) $liveAfterIdle['raised_cents']), 'live mosaic reports the remaining distance to the goal');
 check(empty($liveAfterIdle['goal_reached']), 'live mosaic reports the goal as unmet while raised is below the goal');
