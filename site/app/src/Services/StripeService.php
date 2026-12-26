@@ -9,6 +9,10 @@ use Stripe\Webhook;
 
 final class StripeService
 {
+    public const PAYMENT_DESCRIPTION = 'SPVC Italy Trip Donation - flag mosaic tile';
+    public const CAMPAIGN_METADATA_KEY = 'campaign';
+    public const CAMPAIGN_METADATA_VALUE = 'SPVC Italy';
+
     public function configured(): bool
     {
         return (string) config('stripe.secret_key', '') !== '';
@@ -28,15 +32,29 @@ final class StripeService
             throw new RuntimeException('Online payments are not configured yet.');
         }
         $client = new StripeClient((string) config('stripe.secret_key'));
-        $session = $client->checkout->sessions->create([
+        $session = $client->checkout->sessions->create(
+            $this->checkoutSessionParams($payment, $successPath, $cancelPath)
+        );
+        \App\Database::exec(
+            'UPDATE payments SET stripe_checkout_session_id = ?, updated_at = NOW() WHERE id = ?',
+            [$session->id, $payment['id']]
+        );
+        return $session->url;
+    }
+
+    public function checkoutSessionParams(array $payment, string $successPath, string $cancelPath): array
+    {
+        $metadata = $this->paymentMetadata($payment);
+        return [
             'mode' => 'payment',
             'success_url' => url($successPath) . '?ref=' . urlencode($payment['public_ref']),
             'cancel_url' => url($cancelPath) . '?ref=' . urlencode($payment['public_ref']),
             'customer_email' => $payment['stripe_customer_email'] ?: null,
             'client_reference_id' => $payment['public_ref'],
-            'metadata' => [
-                'payment_ref' => $payment['public_ref'],
-                'purpose' => $payment['purpose'],
+            'metadata' => $metadata,
+            'payment_intent_data' => [
+                'description' => self::PAYMENT_DESCRIPTION,
+                'metadata' => $metadata,
             ],
             'line_items' => [[
                 'quantity' => 1,
@@ -48,12 +66,7 @@ final class StripeService
                     ],
                 ],
             ]],
-        ]);
-        \App\Database::exec(
-            'UPDATE payments SET stripe_checkout_session_id = ?, updated_at = NOW() WHERE id = ?',
-            [$session->id, $payment['id']]
-        );
-        return $session->url;
+        ];
     }
 
     public function constructEvent(string $payload, string $signature)
@@ -63,6 +76,22 @@ final class StripeService
             throw new RuntimeException('Webhook secret is not configured.');
         }
         return Webhook::constructEvent($payload, $signature, $secret);
+    }
+
+    public function paymentMetadata(array $payment): array
+    {
+        $metadata = [
+            self::CAMPAIGN_METADATA_KEY => self::CAMPAIGN_METADATA_VALUE,
+            'payment_ref' => (string) $payment['public_ref'],
+            'purpose' => (string) $payment['purpose'],
+        ];
+        if (!empty($payment['tile_id'])) {
+            $metadata['tile_id'] = (string) $payment['tile_id'];
+        }
+        if (!empty($payment['segment_id'])) {
+            $metadata['segment_id'] = (string) $payment['segment_id'];
+        }
+        return $metadata;
     }
 
     private function productName(string $purpose): string
