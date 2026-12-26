@@ -11,6 +11,7 @@ use App\Services\ReservationService;
 use App\Services\TextTileRenderer;
 use App\Services\ModerationService;
 use App\Services\FundraisingService;
+use App\Services\SubmissionService;
 
 $failures = 0;
 function check(bool $ok, string $message) : void {
@@ -21,6 +22,104 @@ function check(bool $ok, string $message) : void {
     }
     $failures++;
     echo "FAIL  {$message}\n";
+}
+
+function setOpenRouterConfig(string $apiKey, string $baseUrl): void
+{
+    $GLOBALS['config']['openrouter']['api_key'] = $apiKey;
+    $GLOBALS['config']['openrouter']['base_url'] = $baseUrl;
+}
+
+function startOpenRouterMock(int $port): mixed
+{
+    $script = __DIR__ . '/openrouter-mock.php';
+    $log = sys_get_temp_dir() . '/openrouter-mock.log';
+    $proc = proc_open(
+        ['php', '-S', '127.0.0.1:' . $port, $script],
+        [
+            0 => ['pipe', 'r'],
+            1 => ['file', $log, 'w'],
+            2 => ['file', $log, 'a'],
+        ],
+        $pipes
+    );
+    if (!is_resource($proc)) {
+        fwrite(STDERR, "Could not start the OpenRouter mock server.\n");
+        exit(1);
+    }
+    for ($i = 0; $i < 50; $i++) {
+        $fp = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.1);
+        if ($fp) {
+            fclose($fp);
+            return $proc;
+        }
+        usleep(100000);
+    }
+    proc_terminate($proc);
+    fwrite(STDERR, "OpenRouter mock server did not start.\n");
+    exit(1);
+}
+
+function createTextCheckout(string $message, string $email): array
+{
+    $tile = Database::one('SELECT * FROM mosaic_tiles WHERE status = "available" ORDER BY id LIMIT 1');
+    $submissions = new SubmissionService();
+    $sponsorId = $submissions->createSponsor([
+        'display_name' => 'Test Sponsor',
+        'contact_name' => 'Test Sponsor',
+        'email' => $email,
+        'is_public' => 1,
+    ]);
+    $reservation = (new ReservationService())->hold((int) $tile['id']);
+    $payment = (new PaymentService())->createPending([
+        'purpose' => 'tile',
+        'amount_cents' => 2500,
+        'currency' => 'CAD',
+        'email' => $email,
+        'tile_id' => $tile['id'],
+        'reservation_id' => $reservation['id'],
+        'sponsor_id' => $sponsorId,
+    ]);
+    $submissionId = $submissions->attachToPayment($payment, [
+        'type' => 'text',
+        'consent' => true,
+        'text' => [
+            'headline' => '',
+            'message' => $message,
+            'dedication' => '',
+            'organization' => '',
+        ],
+    ]);
+    return [
+        'tile' => $tile,
+        'payment' => $payment,
+        'submission_id' => $submissionId,
+        'email' => $email,
+    ];
+}
+
+function payCheckout(array $checkout): void
+{
+    $suffix = bin2hex(random_bytes(4));
+    $session = (object) [
+        'id' => 'cs_test_' . $suffix,
+        'client_reference_id' => $checkout['payment']['public_ref'],
+        'payment_intent' => 'pi_test_' . $suffix,
+        'customer_email' => $checkout['email'],
+        'customer_details' => (object) ['email' => $checkout['email']],
+        'metadata' => (object) ['payment_ref' => $checkout['payment']['public_ref']],
+    ];
+    (new PaymentService())->markPaidFromSession($session, (int) $checkout['payment']['id']);
+}
+
+function tileState(int $tileId): array
+{
+    return Database::one('SELECT status, public_visible FROM mosaic_tiles WHERE id = ?', [$tileId]);
+}
+
+function submissionState(int $submissionId): array
+{
+    return Database::one('SELECT moderation_status FROM submissions WHERE id = ?', [$submissionId]);
 }
 
 if (!Database::available()) {
@@ -86,6 +185,145 @@ $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');
 $flagged = $mod->moderateText('hello team');
 check($flagged['flagged'] === true, 'text is flagged for human review when AI is unavailable');
+
+$originalOpenRouterBase = (string) config('openrouter.base_url', 'https://openrouter.ai/api/v1');
+$mockPort = 18091;
+$mockProc = startOpenRouterMock($mockPort);
+register_shutdown_function(static function () use ($mockProc): void {
+    if (is_resource($mockProc)) {
+        proc_terminate($mockProc);
+        proc_close($mockProc);
+    }
+});
+$mockBase = 'http://127.0.0.1:' . $mockPort;
+$admin = Database::one('SELECT id FROM administrators WHERE email = ?', ['admin@example.com']);
+$submissions = new SubmissionService();
+
+$unpaid = createTextCheckout('Go team', 'unpaid-clean@example.com');
+setOpenRouterConfig('test-key', $mockBase);
+$mod->reviewSubmission((int) $unpaid['submission_id']);
+$unpaidTile = tileState((int) $unpaid['tile']['id']);
+$unpaidSubmission = submissionState((int) $unpaid['submission_id']);
+check($unpaidSubmission['moderation_status'] === 'pending', 'a clean unpaid submission stays pending');
+check($unpaidTile['status'] !== 'approved' && (int) $unpaidTile['public_visible'] === 0, 'a clean unpaid submission is not published');
+check($mosaic->publicTile((int) $unpaid['tile']['id']) === null, 'the public mosaic hides an unpaid clean tile');
+
+setOpenRouterConfig('', $mockBase);
+$missingKey = createTextCheckout('Go team', 'missing-key@example.com');
+payCheckout($missingKey);
+$missingKeyTile = tileState((int) $missingKey['tile']['id']);
+$missingKeySubmission = submissionState((int) $missingKey['submission_id']);
+check($missingKeySubmission['moderation_status'] === 'flagged', 'a paid tile is flagged when the OpenRouter key is missing');
+check($missingKeyTile['status'] === 'paid_pending' && (int) $missingKeyTile['public_visible'] === 0, 'a flagged tile stays hidden after payment');
+check($mosaic->publicTile((int) $missingKey['tile']['id']) === null, 'the public mosaic hides a flagged tile');
+
+setOpenRouterConfig('test-key', $mockBase);
+$clean = createTextCheckout('Go team', 'clean-paid@example.com');
+payCheckout($clean);
+$cleanTile = tileState((int) $clean['tile']['id']);
+$cleanSubmission = submissionState((int) $clean['submission_id']);
+check($cleanSubmission['moderation_status'] === 'approved', 'a clean paid submission is approved automatically');
+check($cleanTile['status'] === 'approved' && (int) $cleanTile['public_visible'] === 1, 'a clean paid tile is published without an admin click');
+check($mosaic->publicTile((int) $clean['tile']['id']) !== null, 'the public mosaic shows a clean paid tile');
+check(is_file(dirname(__DIR__) . '/media/tiles/tile-' . $clean['tile']['id'] . '.jpg'), 'a clean paid tile is copied to the public mosaic folder');
+
+$aiFlag = createTextCheckout('FLAG_ME please', 'ai-flag@example.com');
+payCheckout($aiFlag);
+$aiFlagTile = tileState((int) $aiFlag['tile']['id']);
+$aiFlagSubmission = submissionState((int) $aiFlag['submission_id']);
+check($aiFlagSubmission['moderation_status'] === 'flagged', 'an AI flag keeps the paid tile in review');
+check($aiFlagTile['status'] === 'paid_pending' && (int) $aiFlagTile['public_visible'] === 0, 'an AI-flagged tile is not auto-published');
+
+$localFlag = createTextCheckout('please fuck off', 'local-flag@example.com');
+payCheckout($localFlag);
+check(submissionState((int) $localFlag['submission_id'])['moderation_status'] === 'flagged', 'a local swear-list match flags the tile even if the AI is clean');
+check((int) tileState((int) $localFlag['tile']['id'])['public_visible'] === 0, 'a locally flagged tile stays hidden');
+
+$unparsed = createTextCheckout('UNPARSED_AI', 'unparsed@example.com');
+payCheckout($unparsed);
+check(submissionState((int) $unparsed['submission_id'])['moderation_status'] === 'flagged', 'an unparsed AI response flags the tile');
+check((int) tileState((int) $unparsed['tile']['id'])['public_visible'] === 0, 'an unparsed AI response does not publish the tile');
+
+setOpenRouterConfig('test-key', 'http://127.0.0.1:1');
+$apiFail = createTextCheckout('Go team', 'api-fail@example.com');
+payCheckout($apiFail);
+check(submissionState((int) $apiFail['submission_id'])['moderation_status'] === 'flagged', 'an OpenRouter API failure flags the tile');
+check((int) tileState((int) $apiFail['tile']['id'])['public_visible'] === 0, 'an API failure does not publish the tile');
+
+setOpenRouterConfig('test-key', $mockBase);
+$missingImageTile = Database::one('SELECT * FROM mosaic_tiles WHERE status = "available" ORDER BY id LIMIT 1');
+$missingImageSponsor = $submissions->createSponsor([
+    'display_name' => 'Photo Sponsor',
+    'email' => 'missing-image@example.com',
+    'is_public' => 1,
+]);
+$missingImageReservation = (new ReservationService())->hold((int) $missingImageTile['id']);
+$missingImagePayment = (new PaymentService())->createPending([
+    'purpose' => 'tile',
+    'amount_cents' => 2500,
+    'currency' => 'CAD',
+    'email' => 'missing-image@example.com',
+    'tile_id' => $missingImageTile['id'],
+    'reservation_id' => $missingImageReservation['id'],
+    'sponsor_id' => $missingImageSponsor,
+]);
+$missingImageSubmission = Database::insert(
+    'INSERT INTO submissions (tile_id, payment_id, sponsor_id, submission_type, moderation_status, consent_publish, created_at, updated_at)
+     VALUES (?, ?, ?, "photo", "pending", 1, NOW(), NOW())',
+    [$missingImageTile['id'], $missingImagePayment['id'], $missingImageSponsor]
+);
+Database::exec('UPDATE mosaic_tiles SET submission_id = ? WHERE id = ?', [$missingImageSubmission, $missingImageTile['id']]);
+Database::insert(
+    'INSERT INTO submission_media (submission_id, original_path, processed_path, mime_type, width, height, crop_json, created_at)
+     VALUES (?, ?, ?, "image/jpeg", 400, 400, ?, NOW())',
+    [$missingImageSubmission, 'storage/originals/missing-review.jpg', 'storage/processed/missing-review.jpg', json_encode(['x' => 0, 'y' => 0, 'w' => 1, 'h' => 1])]
+);
+payCheckout([
+    'payment' => $missingImagePayment,
+    'email' => 'missing-image@example.com',
+]);
+check(submissionState($missingImageSubmission)['moderation_status'] === 'flagged', 'a missing image flags the paid tile');
+check((int) tileState((int) $missingImageTile['id'])['public_visible'] === 0, 'a missing image does not publish the tile');
+
+$submissions->approve((int) $aiFlag['submission_id'], (int) $admin['id'], 'Looks fine');
+check(submissionState((int) $aiFlag['submission_id'])['moderation_status'] === 'approved', 'an administrator can still approve a flagged tile');
+check((int) tileState((int) $aiFlag['tile']['id'])['public_visible'] === 1, 'admin approval publishes a previously flagged tile');
+
+$token = $submissions->requestRevision((int) $localFlag['submission_id'], (int) $admin['id'], 'Please revise this tile.');
+check(submissionState((int) $localFlag['submission_id'])['moderation_status'] === 'revision_requested', 'an administrator can still reject a flagged tile');
+check((int) tileState((int) $localFlag['tile']['id'])['public_visible'] === 0, 'a rejected tile stays hidden');
+$revised = Database::one('SELECT * FROM submissions WHERE id = ?', [$localFlag['submission_id']]);
+$submissions->replaceContent($revised, [
+    'type' => 'text',
+    'text' => [
+        'headline' => '',
+        'message' => 'Go team',
+        'dedication' => '',
+        'organization' => '',
+    ],
+]);
+check(submissionState((int) $localFlag['submission_id'])['moderation_status'] === 'approved', 'a clean revision is published automatically');
+check((int) tileState((int) $localFlag['tile']['id'])['public_visible'] === 1, 'a clean revised tile appears on the public mosaic');
+check($token !== '', 'rejecting a flagged tile still issues a revision token');
+
+$flaggedRevision = createTextCheckout('FLAG_ME again', 'flagged-revision@example.com');
+payCheckout($flaggedRevision);
+$revisionToken = $submissions->requestRevision((int) $flaggedRevision['submission_id'], (int) $admin['id'], 'Please revise this tile.');
+$flaggedRevised = Database::one('SELECT * FROM submissions WHERE id = ?', [$flaggedRevision['submission_id']]);
+$submissions->replaceContent($flaggedRevised, [
+    'type' => 'text',
+    'text' => [
+        'headline' => '',
+        'message' => 'FLAG_ME still',
+        'dedication' => '',
+        'organization' => '',
+    ],
+]);
+check(submissionState((int) $flaggedRevision['submission_id'])['moderation_status'] === 'flagged', 'a flagged revision stays in review');
+check((int) tileState((int) $flaggedRevision['tile']['id'])['public_visible'] === 0, 'a flagged revision is not auto-published');
+check($revisionToken !== '', 'a flagged revision still starts from an admin reject');
+
+setOpenRouterConfig('', $originalOpenRouterBase);
 
 $renderer = new TextTileRenderer();
 $sample = "James family\nsupports the trip";

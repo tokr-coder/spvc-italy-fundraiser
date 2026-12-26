@@ -211,7 +211,12 @@ final class MosaicController
         try {
             $payload = $this->payloadFromRequest($submission['submission_type']);
             (new SubmissionService())->replaceContent($submission, $payload);
-            flash('success', 'Thank you. The revised tile is waiting for review.');
+            $updated = Database::one('SELECT moderation_status FROM submissions WHERE id = ?', [$submission['id']]);
+            if (($updated['moderation_status'] ?? '') === 'approved') {
+                flash('success', 'Thank you. The revised tile is now on the mosaic.');
+            } else {
+                flash('success', 'Thank you. The revised tile is waiting for review.');
+            }
             redirect('/mosaic');
         } catch (\Throwable $e) {
             flash('error', $e->getMessage());
