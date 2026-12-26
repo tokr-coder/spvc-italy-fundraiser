@@ -9,7 +9,7 @@ use Stripe\Webhook;
 
 final class StripeService
 {
-    public const PAYMENT_DESCRIPTION = 'SPVC Italy Trip Donation - flag mosaic tile';
+    public const PAYMENT_DESCRIPTION = 'SPVC Italy Trip Donation';
     public const CAMPAIGN_METADATA_KEY = 'campaign';
     public const CAMPAIGN_METADATA_VALUE = 'SPVC Italy';
 

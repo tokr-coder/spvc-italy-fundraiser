@@ -184,7 +184,7 @@ check($eventCount === 1, 'duplicate webhook events are stored once');
 
 $stripe = new StripeService();
 $tileCheckout = $stripe->checkoutSessionParams($payment, '/checkout/success', '/checkout/cancel');
-check(($tileCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation - flag mosaic tile', 'Checkout PaymentIntent description is the Dashboard payment description');
+check(($tileCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation', 'Checkout PaymentIntent description is the Dashboard payment description');
 check(($tileCheckout['metadata']['campaign'] ?? null) === 'SPVC Italy', 'Checkout session metadata includes campaign=SPVC Italy');
 check(($tileCheckout['payment_intent_data']['metadata']['campaign'] ?? null) === 'SPVC Italy', 'PaymentIntent metadata includes campaign=SPVC Italy for Dashboard filters');
 check(($tileCheckout['metadata']['payment_ref'] ?? null) === $payment['public_ref'], 'Checkout session metadata keeps the payment reference');
@@ -202,7 +202,7 @@ $donationPayment = $payments->createPending([
     'email' => 'donor@example.com',
 ]);
 $donationCheckout = $stripe->checkoutSessionParams($donationPayment, '/checkout/success', '/donate');
-check(($donationCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation - flag mosaic tile', 'donation Checkout uses the same Dashboard payment description');
+check(($donationCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation', 'donation Checkout uses the same Dashboard payment description');
 check(($donationCheckout['payment_intent_data']['metadata']['campaign'] ?? null) === 'SPVC Italy', 'donation PaymentIntent metadata includes campaign=SPVC Italy');
 check(!isset($donationCheckout['payment_intent_data']['metadata']['tile_id']), 'donation PaymentIntent metadata omits tile id when none is set');
 check(($donationCheckout['payment_intent_data']['metadata']['purpose'] ?? null) === 'donation', 'donation PaymentIntent metadata keeps the payment purpose');
