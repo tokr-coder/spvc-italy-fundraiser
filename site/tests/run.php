@@ -12,6 +12,7 @@ use App\Services\TextTileRenderer;
 use App\Services\ModerationService;
 use App\Services\FundraisingService;
 use App\Services\SubmissionService;
+use App\Services\StripeService;
 
 $failures = 0;
 function check(bool $ok, string $message) : void {
@@ -180,6 +181,42 @@ $payments->processEvent($event);
 $payments->processEvent($event);
 $eventCount = (int) Database::one('SELECT COUNT(*) AS n FROM payment_events WHERE stripe_event_id = ?', [$eventId])['n'];
 check($eventCount === 1, 'duplicate webhook events are stored once');
+
+$stripe = new StripeService();
+$tileCheckout = $stripe->checkoutSessionParams($payment, '/checkout/success', '/checkout/cancel');
+check(($tileCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation', 'Checkout PaymentIntent description is the Dashboard payment description');
+check(($tileCheckout['metadata']['campaign'] ?? null) === 'SPVC Italy', 'Checkout session metadata includes campaign=SPVC Italy');
+check(($tileCheckout['payment_intent_data']['metadata']['campaign'] ?? null) === 'SPVC Italy', 'PaymentIntent metadata includes campaign=SPVC Italy for Dashboard filters');
+check(($tileCheckout['metadata']['payment_ref'] ?? null) === $payment['public_ref'], 'Checkout session metadata keeps the payment reference');
+check(($tileCheckout['payment_intent_data']['metadata']['payment_ref'] ?? null) === $payment['public_ref'], 'PaymentIntent metadata keeps the payment reference');
+check(($tileCheckout['metadata']['purpose'] ?? null) === 'tile', 'Checkout session metadata keeps the payment purpose');
+check(($tileCheckout['payment_intent_data']['metadata']['tile_id'] ?? null) === (string) $tile['id'], 'PaymentIntent metadata includes the tile id');
+check(!isset($tileCheckout['metadata']['email']) && !isset($tileCheckout['payment_intent_data']['metadata']['email']), 'Checkout metadata omits the sponsor email');
+check(!isset($tileCheckout['metadata']['stripe_customer_email']) && !isset($tileCheckout['payment_intent_data']['metadata']['stripe_customer_email']), 'Checkout metadata omits the Stripe customer email');
+check(($tileCheckout['metadata'] ?? null) === ($tileCheckout['payment_intent_data']['metadata'] ?? null), 'Checkout session and PaymentIntent metadata match');
+
+$donationPayment = $payments->createPending([
+    'purpose' => 'donation',
+    'amount_cents' => 1500,
+    'currency' => 'CAD',
+    'email' => 'donor@example.com',
+]);
+$donationCheckout = $stripe->checkoutSessionParams($donationPayment, '/checkout/success', '/donate');
+check(($donationCheckout['payment_intent_data']['description'] ?? null) === 'SPVC Italy Trip Donation', 'donation Checkout uses the same Dashboard payment description');
+check(($donationCheckout['payment_intent_data']['metadata']['campaign'] ?? null) === 'SPVC Italy', 'donation PaymentIntent metadata includes campaign=SPVC Italy');
+check(!isset($donationCheckout['payment_intent_data']['metadata']['tile_id']), 'donation PaymentIntent metadata omits tile id when none is set');
+check(($donationCheckout['payment_intent_data']['metadata']['purpose'] ?? null) === 'donation', 'donation PaymentIntent metadata keeps the payment purpose');
+
+$segmentPayment = $payments->createPending([
+    'purpose' => 'journey_segment',
+    'amount_cents' => 5000,
+    'currency' => 'CAD',
+    'email' => 'segment@example.com',
+    'segment_id' => 7,
+]);
+$segmentCheckout = $stripe->checkoutSessionParams($segmentPayment, '/checkout/success', '/journey');
+check(($segmentCheckout['payment_intent_data']['metadata']['segment_id'] ?? null) === '7', 'journey segment PaymentIntent metadata includes the segment id');
+check(($segmentCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'journey segment Checkout uses the Dashboard payment description');
 
 $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');
