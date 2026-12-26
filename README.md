@@ -10,8 +10,8 @@ The application is PHP, MySQL, HTML, CSS, and JavaScript. It is built for typica
 - **Journey to Italy:** configurable route segments, kilometre contributions, and milestones.
 - **Italian Flag Mosaic:** photo, selfie, and text tiles with separate processing.
 - Stripe Checkout for payments. Card details never touch this server.
-- Payment confirmation and content approval are separate. Paid tiles stay hidden until an administrator approves them.
-- OpenRouter moderation flags submissions for human review. Nothing is published automatically.
+- After payment, a clean moderation result publishes the tile automatically. Flagged tiles stay hidden until an administrator reviews them.
+- OpenRouter moderation and a local text filter flag submissions for human review. Missing keys, API failures, unparsed responses, and missing images also flag.
 - Administration for content, journey, mosaic, moderation, payments, and sponsors.
 - Full-screen live mosaic at `/mosaic/live`, with the participation URL and QR code on screen.
 
@@ -53,9 +53,9 @@ Required PHP extensions: `gd`, `pdo_mysql`, `mbstring`, `curl`, `fileinfo`, `jso
 
 Stripe Checkout collects payment. The webhook verifies the Stripe signature and records each event once. The browser return page is not treated as proof of payment.
 
-A paid tile becomes **Paid – Pending Approval**. The fundraising total includes that payment. The public mosaic and live display show a tile only after approval.
+A paid tile is reviewed automatically. If moderation does not flag it, the tile is published to the public mosaic and live display. If moderation flags it, the tile stays **Paid – Pending Approval** until an administrator approves or rejects it. The fundraising total includes the payment once it is confirmed. Nothing is published before payment.
 
-If payment fails or is abandoned, the temporary reservation expires and the tile becomes available again. Moderation is approve or reject. Reject sends the tile back to the sponsor for revision and keeps it with that transaction until a replacement is approved or a refund is recorded. After each decision the next queued tile opens.
+If payment fails or is abandoned, the temporary reservation expires and the tile becomes available again. Flagged tiles stay in the admin queue for approve or reject. Reject sends the tile back to the sponsor for revision and keeps it with that transaction until a replacement is published or a refund is recorded. A clean revision publishes automatically. A flagged revision stays in review. After each admin decision the next queued tile opens.
 
 ## One-time hosting setup
 

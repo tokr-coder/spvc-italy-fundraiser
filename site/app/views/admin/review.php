@@ -49,7 +49,7 @@ $message = $text ? App\Services\TextTileRenderer::messageFromContent($text) : ''
     <?php endif; ?>
   </div>
   <?php if ($inQueue): ?>
-    <p class="muted">Approve publishes the tile. Reject sends it back to the sponsor for revision. Shortcuts: A approve, R reject.</p>
+    <p class="muted">Flagged tiles stay hidden until you approve or reject them. Approve publishes the tile. Reject sends it back to the sponsor for revision. Shortcuts: A approve, R reject.</p>
   <?php endif; ?>
 </form>
 <script src="<?= e(asset('js/review.js')) ?>"></script>

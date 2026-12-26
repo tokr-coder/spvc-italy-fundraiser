@@ -87,7 +87,7 @@ final class SubmissionService
         }
     }
 
-    public function approve(int $submissionId, int $adminId, string $notes = ''): void
+    public function approve(int $submissionId, ?int $adminId, string $notes = ''): void
     {
         $submission = Database::one('SELECT * FROM submissions WHERE id = ?', [$submissionId]);
         if (!$submission) {
@@ -105,7 +105,7 @@ final class SubmissionService
             'INSERT INTO review_history (submission_id, administrator_id, action, notes, created_at) VALUES (?, ?, "approve", ?, NOW())',
             [$submissionId, $adminId, $notes]
         );
-        log_activity('submission_approved', (string) $submissionId, 'admin', $adminId);
+        log_activity('submission_approved', (string) $submissionId, $adminId ? 'admin' : 'system', $adminId);
     }
 
     public function requestRevision(int $submissionId, int $adminId, string $notes): string

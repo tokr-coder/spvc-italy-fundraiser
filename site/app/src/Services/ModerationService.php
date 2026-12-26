@@ -38,8 +38,26 @@ final class ModerationService
                 $result['raw'],
             ]
         );
-        $status = $result['flagged'] ? 'flagged' : 'pending';
-        Database::exec('UPDATE submissions SET moderation_status = ?, updated_at = NOW() WHERE id = ? AND moderation_status IN ("pending","flagged")', [$status, $submissionId]);
+        if ($result['flagged']) {
+            Database::exec(
+                'UPDATE submissions SET moderation_status = "flagged", updated_at = NOW() WHERE id = ? AND moderation_status IN ("pending","flagged")',
+                [$submissionId]
+            );
+            return;
+        }
+        $current = Database::one('SELECT * FROM submissions WHERE id = ?', [$submissionId]);
+        if (!$current || !in_array($current['moderation_status'], ['pending', 'flagged'], true)) {
+            return;
+        }
+        $payment = Database::one('SELECT status FROM payments WHERE id = ?', [$current['payment_id']]);
+        if (!$payment || $payment['status'] !== 'paid') {
+            Database::exec(
+                'UPDATE submissions SET moderation_status = "pending", updated_at = NOW() WHERE id = ? AND moderation_status IN ("pending","flagged")',
+                [$submissionId]
+            );
+            return;
+        }
+        (new SubmissionService())->approve($submissionId, null, 'Auto-published after clean moderation.');
     }
 
     public function moderateText(string $text): array
