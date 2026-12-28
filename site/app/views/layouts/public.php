@@ -1,6 +1,7 @@
 <?php
 $fund = $fund ?? (installed() ? (new App\Services\FundraisingService())->summary() : null);
-$siteName = setting('site_name', config('app.name', 'Italy Volleyball Trip'));
+$siteName = 'SPVC U17 Yellow';
+$contactEmail = public_contact_email();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +9,7 @@ $siteName = setting('site_name', config('app.name', 'Italy Volleyball Trip'));
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e(($title ?? $siteName) . ' · ' . $siteName) ?></title>
-  <meta name="description" content="Fundraising for a youth volleyball team travelling from Grande Prairie to Pordenone, Italy.">
+  <meta name="description" content="Fundraising for SPVC U17 Yellow, travelling from Grande Prairie to Italy.">
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body>
@@ -17,10 +18,10 @@ $siteName = setting('site_name', config('app.name', 'Italy Volleyball Trip'));
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="/">
-        <span class="brand-mark">GP → PN</span>
+        <span class="brand-mark">GP → IT</span>
         <span>
           <strong><?= e($siteName) ?></strong>
-          <small>Grande Prairie to Pordenone</small>
+          <small>Grande Prairie to Italy</small>
         </span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
@@ -56,11 +57,13 @@ $siteName = setting('site_name', config('app.name', 'Italy Volleyball Trip'));
     <div class="wrap footer-grid">
       <div>
         <strong><?= e($siteName) ?></strong>
-        <p>A community fundraiser for a youth volleyball trip from Grande Prairie, Alberta to Pordenone, Italy.</p>
+        <p>A community fundraiser for a youth volleyball journey from Grande Prairie to Italy.</p>
+        <p>Contact: <a href="mailto:<?= e($contactEmail) ?>"><?= e($contactEmail) ?></a></p>
       </div>
       <div>
         <a href="/mosaic">Sponsor a mosaic tile</a>
         <a href="/journey">Sponsor the journey</a>
+        <a href="/donate">Donate</a>
         <a href="/admin/login">Administrator</a>
       </div>
     </div>

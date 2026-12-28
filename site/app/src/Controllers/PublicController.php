@@ -7,18 +7,26 @@ use App\Database;
 use App\Services\FundraisingService;
 use App\Services\InstallService;
 use App\Services\JourneyService;
+use App\Services\MosaicService;
+use App\Services\ReservationService;
 use App\View;
 
 final class PublicController
 {
     public function home(): void
     {
+        (new ReservationService())->expireStale();
+        $mosaic = new MosaicService();
+        $announcements = Database::all('SELECT * FROM announcements WHERE is_published = 1 ORDER BY published_at DESC LIMIT 3');
+        $announcements = array_values(array_filter($announcements, static fn(array $item): bool => !is_placeholder_announcement($item)));
         View::render('pages/home', [
             'title' => 'Home',
             'page' => page_content('home'),
             'fund' => (new FundraisingService())->summary(),
-            'announcements' => Database::all('SELECT * FROM announcements WHERE is_published = 1 ORDER BY published_at DESC LIMIT 3'),
+            'announcements' => $announcements,
             'journey' => (new JourneyService())->overview(),
+            'mosaicConfig' => $mosaic->config(),
+            'mosaicTiles' => $mosaic->tilesForPublic(),
         ]);
     }
 

@@ -39,7 +39,7 @@ final class InstallService
     public function seed(): void
     {
         $pages = [
-            'home' => ['A team journey from Grande Prairie to Pordenone', "This site helps a youth volleyball team from Grande Prairie, Alberta raise funds for a trip to Pordenone, Italy. Replace this placeholder with the team's own introduction when the details are ready."],
+            'home' => ['A team journey from Grande Prairie to Italy', 'Nine days. Three Italian destinations. One unforgettable volleyball adventure.'],
             'why' => ['Why we are going', "The trip is an opportunity to play volleyball internationally, experience another culture, and grow as teammates. Replace this placeholder with the team's goals, learning hopes, and community benefits."],
             'italy' => ['Discover Italy', "Pordenone sits in Friuli Venezia Giulia in north-east Italy. Use this page for destination notes, food, culture, and places the team may visit. Photos here are placeholders until real trip images are supplied."],
             'sponsor' => ['Why sponsor us', "Local businesses and individuals can support youth sport through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page."],
