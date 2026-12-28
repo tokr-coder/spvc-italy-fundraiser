@@ -5,7 +5,7 @@
  */
 return [
     'app' => [
-        'name' => 'Italy Volleyball Trip',
+        'name' => 'SPVC U17 Yellow',
         'env' => 'production', // local | production
         'url' => 'https://spvcitaly.ignitemp.com',
         'timezone' => 'America/Edmonton',
@@ -66,13 +66,13 @@ return [
         'contact_retention_days' => 730,
     ],
     'contact' => [
-        'email' => 'fundraising@example.com',
+        'email' => 'cam@IgniteMP.com',
         'phone' => '',
         'facebook' => '',
         'instagram' => '',
     ],
     'mail' => [
         'from' => 'noreply@spvcitaly.ignitemp.com',
-        'notify' => 'fundraising@example.com',
+        'notify' => 'cam@IgniteMP.com',
     ],
 ];

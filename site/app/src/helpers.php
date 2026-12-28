@@ -162,3 +162,20 @@ function public_journey_text(string $text): string
         default => $text,
     };
 }
+
+function public_contact_email(): string
+{
+    $email = trim((string) setting('contact_email', (string) config('contact.email', '')));
+    if ($email === '' || strcasecmp($email, 'fundraising@example.com') === 0) {
+        return 'cam@IgniteMP.com';
+    }
+    return $email;
+}
+
+function is_placeholder_announcement(array $item): bool
+{
+    $title = trim((string) ($item['title'] ?? ''));
+    $body = trim((string) ($item['body'] ?? ''));
+    return $title === 'Campaign placeholder update'
+        || str_contains($body, 'This announcement is placeholder content.');
+}
