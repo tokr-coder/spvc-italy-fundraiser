@@ -8,7 +8,7 @@
 </head>
 <body class="plain-body">
   <div class="flagbar" aria-hidden="true"><span></span><span></span><span></span></div>
-  <main class="plain-card">
+  <main class="plain-card card">
     <?php if ($msg = flash('success')): ?><p class="notice success"><?= e($msg) ?></p><?php endif; ?>
     <?php if ($msg = flash('error')): ?><p class="notice error"><?= e($msg) ?></p><?php endif; ?>
     <?= $content ?>

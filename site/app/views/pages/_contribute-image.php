@@ -6,7 +6,7 @@ $sectionColor = match ($tile['flag_section']) {
     default => '#f5f5f0',
 };
 ?>
-<section class="section">
+<section class="page-hero">
   <div class="wrap split">
     <form class="card stack" method="post" enctype="multipart/form-data" action="/mosaic/contribute/<?= (int) $tile['id'] ?>" id="image-tile-form" data-section="<?= e($tile['flag_section']) ?>"<?php if (!empty($draft['image_url'])): ?> data-draft-image="<?= e($draft['image_url']) ?>"<?php endif; ?>>
       <?= App\Csrf::field() ?>
