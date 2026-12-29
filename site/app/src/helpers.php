@@ -179,3 +179,47 @@ function is_placeholder_announcement(array $item): bool
     return $title === 'Campaign placeholder update'
         || str_contains($body, 'This announcement is placeholder content.');
 }
+
+function is_placeholder_page_text(string $text): bool
+{
+    $needles = [
+        'Replace this placeholder',
+        'Photos here are placeholders',
+        'Placeholder cards are shown',
+        'Use this page for destination notes',
+        'Social links can be added in settings',
+    ];
+    foreach ($needles as $needle) {
+        if (str_contains($text, $needle)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function public_page_copy(string $slug, string $fallbackTitle, string $fallbackBody): array
+{
+    $page = page_content($slug);
+    $title = trim((string) ($page['title'] ?? ''));
+    $body = trim((string) ($page['body'] ?? ''));
+    if ($title === '' || is_placeholder_page_text($title . ' ' . $body)) {
+        return ['title' => $fallbackTitle, 'body' => $fallbackBody, 'from_database' => false];
+    }
+    return [
+        'title' => $title,
+        'body' => $body !== '' ? $body : $fallbackBody,
+        'from_database' => true,
+    ];
+}
+
+function is_placeholder_team_member(array $member): bool
+{
+    $name = trim((string) ($member['display_name'] ?? ''));
+    $bio = trim((string) ($member['bio'] ?? ''));
+    $message = trim((string) ($member['fundraising_message'] ?? ''));
+    return str_starts_with($name, 'Player placeholder')
+        || $name === 'Coach placeholder'
+        || str_contains($bio, 'Biography placeholder')
+        || str_contains($bio, 'Coach biography placeholder')
+        || $message === 'Fundraising message placeholder.';
+}

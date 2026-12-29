@@ -40,11 +40,11 @@ final class InstallService
     {
         $pages = [
             'home' => ['A team journey from Grande Prairie to Italy', 'Nine days. Three Italian destinations. One unforgettable volleyball adventure.'],
-            'why' => ['Why we are going', "The trip is an opportunity to play volleyball internationally, experience another culture, and grow as teammates. Replace this placeholder with the team's goals, learning hopes, and community benefits."],
-            'italy' => ['Discover Italy', "Pordenone sits in Friuli Venezia Giulia in north-east Italy. Use this page for destination notes, food, culture, and places the team may visit. Photos here are placeholders until real trip images are supplied."],
-            'sponsor' => ['Why sponsor us', "Local businesses and individuals can support youth sport through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page."],
-            'contact' => ['Get involved', "Use the form to ask about sponsorship, volunteering, or the trip. Social links can be added in settings when the team's accounts are ready to share."],
-            'team' => ['Meet the team', "Player and coach profiles will appear here once names, photos, and consent are supplied. Placeholder cards are shown until then."],
+            'why' => ['Why we are going', 'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'],
+            'italy' => ['Discover Italy', 'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed here. Ideas that are not booked stay labelled as possibilities.'],
+            'sponsor' => ['Why sponsor us', 'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page.'],
+            'contact' => ['Get involved', 'Use the form to ask about sponsorship, volunteering, or the trip.'],
+            'team' => ['Meet the team', 'SPVC U17 Yellow is a youth volleyball team from Grande Prairie travelling to Italy. Player names, photos, and profiles will appear here once they are ready to share.'],
         ];
         foreach ($pages as $slug => [$title, $body]) {
             Database::exec(

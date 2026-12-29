@@ -1,8 +1,9 @@
-<section class="section">
+<section class="page-hero">
   <div class="wrap split">
     <div>
+      <p class="kicker">SPVC U17 Yellow</p>
       <h1><?= e($page['title']) ?></h1>
-      <p><?= nl2br(e($page['body'])) ?></p>
+      <p class="lede"><?= nl2br(e($page['body'])) ?></p>
       <p>Email: <a href="mailto:<?= e(public_contact_email()) ?>"><?= e(public_contact_email()) ?></a></p>
       <?php if ($fb = setting('social_facebook')): ?><p><a href="<?= e($fb) ?>">Facebook</a></p><?php endif; ?>
       <?php if ($ig = setting('social_instagram')): ?><p><a href="<?= e($ig) ?>">Instagram</a></p><?php endif; ?>

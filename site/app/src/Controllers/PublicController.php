@@ -41,29 +41,53 @@ final class PublicController
 
     public function team(): void
     {
+        $players = Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role = "player" ORDER BY sort_order, id');
+        $staff = Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role IN ("coach","staff") ORDER BY sort_order, id');
         View::render('pages/team', [
             'title' => 'Meet the Team',
-            'page' => page_content('team'),
-            'players' => Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role = "player" ORDER BY sort_order, id'),
-            'staff' => Database::all('SELECT * FROM team_members WHERE is_published = 1 AND role IN ("coach","staff") ORDER BY sort_order, id'),
+            'page' => public_page_copy(
+                'team',
+                'Meet the team',
+                'SPVC U17 Yellow is a youth volleyball team from Grande Prairie travelling to Italy. Player names, photos, and profiles will appear here once they are ready to share.'
+            ),
+            'players' => array_values(array_filter($players, static fn(array $member): bool => !is_placeholder_team_member($member))),
+            'staff' => array_values(array_filter($staff, static fn(array $member): bool => !is_placeholder_team_member($member))),
         ]);
     }
 
     public function why(): void
     {
-        View::render('pages/simple', ['title' => 'Why We Are Going', 'page' => page_content('why'), 'hero' => 'assets/img/placeholder-hero.svg']);
+        View::render('pages/why', [
+            'title' => 'Why We Are Going',
+            'page' => public_page_copy(
+                'why',
+                'Why we are going',
+                'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'
+            ),
+        ]);
     }
 
     public function italy(): void
     {
-        View::render('pages/italy', ['title' => 'Discover Italy', 'page' => page_content('italy')]);
+        View::render('pages/italy', [
+            'title' => 'Discover Italy',
+            'page' => public_page_copy(
+                'italy',
+                'Discover Italy',
+                'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed here. Ideas that are not booked stay labelled as possibilities.'
+            ),
+        ]);
     }
 
     public function sponsor(): void
     {
         View::render('pages/sponsor', [
             'title' => 'Why Sponsor Us',
-            'page' => page_content('sponsor'),
+            'page' => public_page_copy(
+                'sponsor',
+                'Why sponsor us',
+                'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page.'
+            ),
             'sponsors' => Database::all('SELECT display_name, website_url, recognition_blurb, logo_path FROM sponsors WHERE is_public = 1 ORDER BY display_name'),
         ]);
     }
@@ -75,7 +99,14 @@ final class PublicController
 
     public function contact(): void
     {
-        View::render('pages/contact', ['title' => 'Contact', 'page' => page_content('contact')]);
+        View::render('pages/contact', [
+            'title' => 'Contact',
+            'page' => public_page_copy(
+                'contact',
+                'Get involved',
+                'Use the form to ask about sponsorship, volunteering, or the trip.'
+            ),
+        ]);
     }
 
     public function contactSubmit(): void
