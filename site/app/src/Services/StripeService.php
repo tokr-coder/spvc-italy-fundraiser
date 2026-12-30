@@ -91,6 +91,16 @@ final class StripeService
         if (!empty($payment['segment_id'])) {
             $metadata['segment_id'] = (string) $payment['segment_id'];
         }
+        $stored = [];
+        if (!empty($payment['metadata_json'])) {
+            $decoded = json_decode((string) $payment['metadata_json'], true);
+            $stored = is_array($decoded) ? $decoded : [];
+        }
+        foreach (['journey_blurb', 'journey_aspect', 'journey_label'] as $key) {
+            if (!empty($stored[$key])) {
+                $metadata[$key] = substr((string) $stored[$key], 0, 450);
+            }
+        }
         return $metadata;
     }
 
@@ -99,7 +109,7 @@ final class StripeService
         return match ($purpose) {
             'tile' => 'Italian Flag mosaic tile',
             'journey_segment' => 'Journey to Italy segment sponsorship',
-            'journey_distance' => 'Journey to Italy distance contribution',
+            'journey_distance' => 'Journey to Italy sponsorship',
             default => 'Italy trip donation',
         };
     }

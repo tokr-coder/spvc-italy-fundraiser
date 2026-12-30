@@ -40,9 +40,9 @@ final class InstallService
     {
         $pages = [
             'home' => ['A team journey from Grande Prairie to Italy', 'Nine days. Three Italian destinations. One unforgettable volleyball adventure.'],
-            'why' => ['Why we are going', 'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'],
-            'italy' => ['Discover Italy', 'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed here. Ideas that are not booked stay labelled as possibilities.'],
-            'sponsor' => ['Why sponsor us', 'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page.'],
+            'why' => ['Why Italy', 'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'],
+            'italy' => ['Why Italy', 'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed on the Why Italy page.'],
+            'sponsor' => ['Why sponsor us', 'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, named journey sponsorships, and direct donations. Larger sponsorship conversations can start from the contact page.'],
             'contact' => ['Get involved', 'Use the form to ask about sponsorship, volunteering, or the trip.'],
             'team' => ['Meet the team', 'SPVC U17 Yellow is a youth volleyball team from Grande Prairie travelling to Italy. Player names, photos, and profiles will appear here once they are ready to share.'],
         ];

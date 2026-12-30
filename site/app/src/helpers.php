@@ -212,6 +212,87 @@ function public_page_copy(string $slug, string $fallbackTitle, string $fallbackB
     ];
 }
 
+function journey_sponsorship_blurbs(): array
+{
+    $amounts = [2500, 5000, 10000, 25000];
+    return [
+        [
+            'id' => 'getting-there',
+            'kicker' => '22 March 2027',
+            'title' => 'Getting there',
+            'image' => null,
+            'body' => 'SPVC U17 Yellow is travelling from Grande Prairie to Italy for nine days, 22–30 March 2027. This part of the trip is the journey there.',
+            'possible' => null,
+            'aspects' => [
+                'flights' => 'Flights',
+                'ground-travel' => 'Ground travel',
+                'meals' => 'Meals',
+            ],
+            'amounts' => $amounts,
+        ],
+        [
+            'id' => 'venice',
+            'kicker' => 'Arrival city',
+            'title' => 'Venice',
+            'image' => 'img/landmark-venice.jpg',
+            'body' => 'The team arrives in Venice, spends an evening together in the historic centre, and later returns for a night near the airport before the flight home.',
+            'possible' => 'Possible activities: a sunset gondola ride, a team picnic in St Mark’s Square, or a walk for gelato.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+                'entrance-fees' => 'Entrance fees',
+            ],
+            'amounts' => $amounts,
+        ],
+        [
+            'id' => 'verona',
+            'kicker' => 'Historic city',
+            'title' => 'Verona',
+            'image' => 'img/landmark-verona.jpg',
+            'body' => 'After Venice, the team travels to Verona, checks in, and spends the next morning in the city, including Holy Thursday.',
+            'possible' => 'Possible activity: a group pasta-making session.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+                'entrance-fees' => 'Entrance fees',
+            ],
+            'amounts' => $amounts,
+        ],
+        [
+            'id' => 'pordenone',
+            'kicker' => 'Tournament host',
+            'title' => 'Pordenone',
+            'image' => 'img/landmark-pordenone.jpg',
+            'body' => 'Pordenone is the tournament city. The team stays in the area, walks the medieval streets, and plays in the Cornacchia World Cup from 26–29 March 2027. After awards, the team returns to Venice for the night.',
+            'possible' => 'Possible activity after opening ceremonies: exploring and gelato.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+                'tournament' => 'Tournament costs',
+            ],
+            'amounts' => $amounts,
+        ],
+    ];
+}
+
+function journey_sponsorship_choice(string $blurbId, string $aspect): ?array
+{
+    foreach (journey_sponsorship_blurbs() as $blurb) {
+        if ($blurb['id'] === $blurbId && isset($blurb['aspects'][$aspect])) {
+            return [
+                'blurb_id' => $blurb['id'],
+                'blurb_title' => $blurb['title'],
+                'aspect' => $aspect,
+                'aspect_label' => $blurb['aspects'][$aspect],
+            ];
+        }
+    }
+    return null;
+}
+
 function is_placeholder_team_member(array $member): bool
 {
     $name = trim((string) ($member['display_name'] ?? ''));

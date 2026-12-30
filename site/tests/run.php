@@ -218,6 +218,23 @@ $segmentCheckout = $stripe->checkoutSessionParams($segmentPayment, '/checkout/su
 check(($segmentCheckout['payment_intent_data']['metadata']['segment_id'] ?? null) === '7', 'journey segment PaymentIntent metadata includes the segment id');
 check(($segmentCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'journey segment Checkout uses the Dashboard payment description');
 
+$supportPayment = $payments->createPending([
+    'purpose' => 'journey_distance',
+    'amount_cents' => 5000,
+    'currency' => 'CAD',
+    'email' => 'support@example.com',
+    'metadata' => [
+        'journey_blurb' => 'venice',
+        'journey_aspect' => 'meals',
+        'journey_label' => 'Venice · Meals',
+    ],
+]);
+$supportCheckout = $stripe->checkoutSessionParams($supportPayment, '/checkout/success', '/journey');
+check(($supportCheckout['payment_intent_data']['metadata']['journey_aspect'] ?? null) === 'meals', 'named journey sponsorship metadata includes the chosen aspect');
+check(($supportCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'named journey sponsorship Checkout uses the Dashboard payment description');
+check(journey_sponsorship_choice('venice', 'hotel')['aspect_label'] === 'Hotel', 'Venice hotel is a named journey sponsorship');
+check(journey_sponsorship_choice('getting-there', 'flights') !== null, 'getting there can be sponsored as one part of the trip');
+
 $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');
 $flagged = $mod->moderateText('hello team');

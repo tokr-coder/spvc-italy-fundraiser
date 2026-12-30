@@ -17,9 +17,9 @@
       </article>
       <article class="card">
         <p class="meta">Route to Italy</p>
-        <h2>Journey segment</h2>
-        <p>Sponsor a named stretch of the route to Italy.</p>
-        <a class="btn btn-secondary" href="/journey">View segments</a>
+        <h2>Journey sponsorship</h2>
+        <p>Sponsor meals, travel, hotel, or another named cost for getting there, Venice, Verona, or Pordenone.</p>
+        <a class="btn btn-secondary" href="/journey">View the journey</a>
       </article>
       <article class="card">
         <p class="meta">Trip fund</p>

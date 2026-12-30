@@ -37,6 +37,11 @@ a { color: var(--green-dark); }
 .site-nav { display: flex; gap: .9rem; align-items: center; flex-wrap: wrap; }
 .site-nav a { text-decoration: none; color: var(--ink); font-weight: 800; }
 .nav-toggle { display: none; }
+.nav-dropdown { position: relative; display: flex; align-items: center; gap: .2rem; }
+.nav-dropdown-toggle { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; padding: .15rem .2rem; }
+.nav-dropdown-menu { display: none; position: absolute; top: calc(100% + .45rem); left: 0; min-width: 12.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: .45rem; z-index: 12; }
+.nav-dropdown-menu a { display: block; padding: .45rem .6rem; border-radius: 8px; }
+.nav-dropdown:hover .nav-dropdown-menu, .nav-dropdown:focus-within .nav-dropdown-menu, .nav-dropdown.open .nav-dropdown-menu { display: grid; gap: .15rem; }
 .progress-strip { background: #fffdf8; border-bottom: 1px solid var(--line); }
 .progress-strip-inner { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: .7rem 0; font-weight: 800; }
 .meter { height: 10px; background: #ece1cc; border-radius: 999px; overflow: hidden; }
@@ -166,11 +171,19 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .checkout-card { max-width: 720px; }
 .journal-note { border-top: 3px solid var(--gold); }
 .plain-card.card { background: var(--card); }
+.journey-card { background: rgba(251,246,236,.96); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+.journey-art { height: 220px; }
+.journey-copy { padding: 1.3rem 1.35rem 1.5rem; }
+.aspect-row { display: grid; gap: .55rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.amount-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.custom-support { display: grid; gap: .8rem; padding-top: .4rem; }
 @media (max-width: 860px) {
   .hero-grid, .split, .cards, .tile-choice, .footer-grid, .progress-strip-inner, .dest-grid, .tournament-days { grid-template-columns: 1fr; }
   .nav-toggle { display: inline-flex; }
   .site-nav { display: none; width: 100%; }
-  .site-nav.open { display: flex; }
+  .site-nav.open { display: flex; flex-direction: column; align-items: flex-start; }
+  .nav-dropdown { width: 100%; flex-wrap: wrap; }
+  .nav-dropdown-menu { position: static; width: 100%; box-shadow: none; }
   .header-inner { flex-wrap: wrap; }
   .hero-grid { padding: 1.6rem 0 1.8rem; }
   .photo-frame img { height: 260px; }
