@@ -15,9 +15,9 @@ final class MosaicService
             return $row;
         }
         return [
-            'rows_count' => (int) config('mosaic.default_rows', 18),
-            'cols_count' => (int) config('mosaic.default_cols', 30),
-            'tile_price_cents' => (int) config('mosaic.tile_price_cents', 2500),
+            'rows_count' => (int) config('mosaic.default_rows', 11),
+            'cols_count' => (int) config('mosaic.default_cols', 18),
+            'tile_price_cents' => (int) config('mosaic.tile_price_cents', 3000),
             'currency' => 'CAD',
             'text_max_chars' => (int) config('mosaic.text_max_chars', 90),
             'reservation_minutes' => (int) config('mosaic.reservation_minutes', 30),

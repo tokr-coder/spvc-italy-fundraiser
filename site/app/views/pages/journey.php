@@ -2,61 +2,77 @@
   <div class="wrap">
     <p class="kicker">SPVC U17 Yellow · 22–30 March 2027</p>
     <h1>The Journey to Italy</h1>
-    <p class="lede">Sponsor a named part of the trip. Choose getting there, Venice, Verona, or Pordenone, then pick a cost the itinerary actually includes for that part.</p>
+    <p class="lede">Sponsor a named part of the trip. The journey goal is <?= e(money((int) $board['journey_goal_cents'])) ?>, split evenly across getting there, Venice, Verona, and Pordenone.</p>
   </div>
 </section>
 
-<?php foreach ($blurbs as $blurb): ?>
-  <section class="band journey-blurb" id="<?= e($blurb['id']) ?>">
+<?php foreach ($board['stops'] as $stop): ?>
+  <section class="band journey-blurb" id="<?= e($stop['id']) ?>">
     <div class="wrap band-inner">
-      <article class="journey-card">
-        <?php if (!empty($blurb['image'])): ?>
-          <div class="dest-art journey-art" style="background-image: url('<?= e(asset($blurb['image'])) ?>')" role="img" aria-label="Illustrated <?= e($blurb['title']) ?>"></div>
+      <article class="journey-card<?= !empty($stop['complete']) ? ' is-complete' : '' ?>">
+        <?php if (!empty($stop['image'])): ?>
+          <div class="dest-art journey-art" style="background-image: url('<?= e(asset($stop['image'])) ?>')" role="img" aria-label="Illustrated <?= e($stop['title']) ?>"></div>
         <?php endif; ?>
         <div class="journey-copy">
-          <p class="kicker"><?= e($blurb['kicker']) ?></p>
-          <h2><?= e($blurb['title']) ?></h2>
-          <p><?= e($blurb['body']) ?></p>
-          <?php if (!empty($blurb['possible'])): ?>
-            <p class="possible"><?= e($blurb['possible']) ?></p>
+          <p class="kicker"><?= e($stop['kicker']) ?></p>
+          <h2><?= e($stop['title']) ?></h2>
+          <p><?= e($stop['body']) ?></p>
+          <?php if (!empty($stop['possible'])): ?>
+            <p class="possible"><?= e($stop['possible']) ?></p>
           <?php endif; ?>
 
-          <form class="stack journey-support-form" method="post" action="/checkout/journey-support">
-            <?= App\Csrf::field() ?>
-            <input type="hidden" name="blurb" value="<?= e($blurb['id']) ?>">
-            <label>Name <input name="display_name" required></label>
-            <label>Email <input type="email" name="email" required></label>
-            <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
-            <?php foreach ($blurb['aspects'] as $aspectKey => $aspectLabel): ?>
-              <div class="aspect-row">
-                <h3><?= e($aspectLabel) ?></h3>
-                <div class="amount-row">
-                  <?php foreach ($blurb['amounts'] as $cents): ?>
-                    <button class="btn btn-secondary btn-small amount-btn" type="submit" name="choice" value="<?= e($aspectKey . ':' . ($cents / 100)) ?>">
-                      <?= e(money((int) $cents)) ?>
-                    </button>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-            <?php endforeach; ?>
-            <div class="custom-support">
-              <label>Other sponsorship
-                <select name="aspect">
-                  <option value="">Choose a cost</option>
-                  <?php foreach ($blurb['aspects'] as $aspectKey => $aspectLabel): ?>
-                    <option value="<?= e($aspectKey) ?>"><?= e($aspectLabel) ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </label>
-              <label>Other amount (CAD) <input type="number" min="5" step="1" name="custom_amount" inputmode="decimal"></label>
-              <button class="btn" type="submit">Sponsor another amount</button>
+          <div class="journey-stop-progress">
+            <div class="journey-stop-progress-copy">
+              <strong><?= e(money((int) $stop['raised_cents'])) ?></strong>
+              <span>of <?= e(money((int) $stop['goal_cents'])) ?></span>
             </div>
-          </form>
+            <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= e((string) $stop['percent']) ?>" aria-label="<?= e($stop['title']) ?> progress">
+              <span style="width: <?= e((string) $stop['percent']) ?>%"></span>
+            </div>
+            <?php if (!empty($stop['complete'])): ?>
+              <p class="journey-complete">This stop is fully sponsored. Thank you.</p>
+            <?php endif; ?>
+          </div>
+
+          <div class="journey-item-grid">
+            <?php foreach ($stop['items'] as $item): ?>
+              <button
+                class="journey-item-btn<?= !empty($item['complete']) ? ' is-complete' : '' ?>"
+                type="button"
+                data-blurb="<?= e($stop['id']) ?>"
+                data-aspect="<?= e($item['key']) ?>"
+                data-label="<?= e($stop['title'] . ' · ' . $item['label']) ?>"
+                style="--fill: <?= e((string) $item['percent']) ?>%"
+              >
+                <span class="journey-item-fill" aria-hidden="true"></span>
+                <span class="journey-item-name"><?= e($item['label']) ?></span>
+                <span class="journey-item-meta"><?= e(money((int) $item['raised_cents'])) ?> of <?= e(money((int) $item['goal_cents'])) ?></span>
+              </button>
+            <?php endforeach; ?>
+          </div>
         </div>
       </article>
     </div>
   </section>
 <?php endforeach; ?>
+
+<dialog class="journey-donate-box" id="journey-donate-box">
+  <form class="stack" method="post" action="/checkout/journey-support">
+    <?= App\Csrf::field() ?>
+    <input type="hidden" name="blurb" value="">
+    <input type="hidden" name="aspect" value="">
+    <p class="kicker">Journey sponsorship</p>
+    <h2 id="journey-donate-title">Sponsor this item</h2>
+    <label>Donation amount (CAD) <input type="number" min="5" step="1" name="custom_amount" value="25" required></label>
+    <label>Name <input name="display_name" required></label>
+    <label>Email <input type="email" name="email" required></label>
+    <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
+    <div class="btn-row">
+      <button class="btn" type="submit">Continue to payment</button>
+      <button class="btn btn-secondary" type="button" data-close-donate>Cancel</button>
+    </div>
+  </form>
+</dialog>
 
 <?php if (!empty($journey['updates'])): ?>
   <section class="band">
@@ -80,3 +96,4 @@
     </div>
   </section>
 <?php endif; ?>
+<script src="<?= e(asset('js/journey.js')) ?>"></script>

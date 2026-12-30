@@ -53,7 +53,7 @@ final class InstallService
                 [$slug, $title, $body]
             );
         }
-        setting_set('fundraising_goal_cents', (string) config('fundraising.goal_cents', 2500000));
+        setting_set('fundraising_goal_cents', (string) config('fundraising.goal_cents', 1200000));
         setting_set('contact_email', (string) config('contact.email', ''));
         setting_set('social_facebook', (string) config('contact.facebook', ''));
         setting_set('social_instagram', (string) config('contact.instagram', ''));
@@ -63,9 +63,9 @@ final class InstallService
                 'INSERT INTO mosaic_config (id, rows_count, cols_count, tile_price_cents, currency, text_max_chars, reservation_minutes, tile_pixel_size, export_tile_size, image_grayscale, image_brightness, image_contrast, image_tint_strength, poll_seconds, updated_at)
                  VALUES (1, ?, ?, ?, "CAD", ?, ?, ?, ?, 1, 8, 12, 0.42, ?, NOW())',
                 [
-                    (int) config('mosaic.default_rows', 18),
-                    (int) config('mosaic.default_cols', 30),
-                    (int) config('mosaic.tile_price_cents', 2500),
+                    (int) config('mosaic.default_rows', 11),
+                    (int) config('mosaic.default_cols', 18),
+                    (int) config('mosaic.tile_price_cents', 3000),
                     (int) config('mosaic.text_max_chars', 90),
                     (int) config('mosaic.reservation_minutes', 30),
                     (int) config('mosaic.tile_pixel_size', 400),

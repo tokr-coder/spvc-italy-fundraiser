@@ -35,7 +35,7 @@ final class PublicController
         View::render('pages/journey', [
             'title' => 'The Journey to Italy',
             'journey' => (new JourneyService())->overview(),
-            'blurbs' => journey_sponsorship_blurbs(),
+            'board' => journey_sponsorship_board(),
         ]);
     }
 

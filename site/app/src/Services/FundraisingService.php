@@ -14,7 +14,7 @@ final class FundraisingService
              FROM payments WHERE status IN ("paid","partially_refunded")'
         );
         $pending = Database::one('SELECT COALESCE(SUM(amount_cents),0) AS pending FROM payments WHERE status = "pending"');
-        $goal = (int) (setting('fundraising_goal_cents', (string) config('fundraising.goal_cents', 2500000)));
+        $goal = (int) (setting('fundraising_goal_cents', (string) config('fundraising.goal_cents', 1200000)));
         $raised = (int) ($paid['raised'] ?? 0);
         return [
             'raised_cents' => $raised,

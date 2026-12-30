@@ -3,7 +3,7 @@ $venice = asset('img/landmark-venice.jpg');
 $verona = asset('img/landmark-verona.jpg');
 $pordenone = asset('img/landmark-pordenone.jpg');
 $teamPhoto = asset('img/team-photo.jpg');
-$tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 2500), (string) ($mosaicConfig['currency'] ?? 'CAD'));
+$tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 3000), (string) ($mosaicConfig['currency'] ?? 'CAD'));
 ?>
 <div class="home-canvas">
   <div class="home-art home-art-top" style="background-image: url('<?= e($venice) ?>')" aria-hidden="true"></div>

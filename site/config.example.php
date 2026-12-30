@@ -45,9 +45,9 @@ return [
         'allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     ],
     'mosaic' => [
-        'default_rows' => 18,
-        'default_cols' => 30,
-        'tile_price_cents' => 2500,
+        'default_rows' => 11,
+        'default_cols' => 18,
+        'tile_price_cents' => 3000,
         'text_max_chars' => 90,
         'reservation_minutes' => 30,
         'tile_pixel_size' => 400,
@@ -58,7 +58,7 @@ return [
         'live_idle_linger_seconds' => 20,
     ],
     'fundraising' => [
-        'goal_cents' => 2500000,
+        'goal_cents' => 1200000,
         'journey_km_price_cents' => 100,
     ],
     'privacy' => [
