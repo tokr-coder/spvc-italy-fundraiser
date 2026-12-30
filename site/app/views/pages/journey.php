@@ -2,7 +2,7 @@
   <div class="wrap">
     <p class="kicker">SPVC U17 Yellow · 22–30 March 2027</p>
     <h1>The Journey to Italy</h1>
-    <p class="lede">Sponsor a named part of the trip. Choose getting there, Venice, Verona, or Pordenone, then pick meals, travel, hotel, or another cost for that part.</p>
+    <p class="lede">Sponsor a named part of the trip. Choose getting there, Venice, Verona, or Pordenone, then pick a cost the itinerary actually includes for that part.</p>
   </div>
 </section>
 

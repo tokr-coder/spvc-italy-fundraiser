@@ -233,7 +233,14 @@ $supportCheckout = $stripe->checkoutSessionParams($supportPayment, '/checkout/su
 check(($supportCheckout['payment_intent_data']['metadata']['journey_aspect'] ?? null) === 'meals', 'named journey sponsorship metadata includes the chosen aspect');
 check(($supportCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'named journey sponsorship Checkout uses the Dashboard payment description');
 check(journey_sponsorship_choice('venice', 'hotel')['aspect_label'] === 'Hotel', 'Venice hotel is a named journey sponsorship');
+check(journey_sponsorship_choice('venice', 'meals') !== null && journey_sponsorship_choice('venice', 'travel') !== null, 'Venice meals and travel are named journey sponsorships');
+check(journey_sponsorship_choice('venice', 'entrance-fees') === null, 'Venice does not offer entrance fees without a named paid admission');
+check(journey_sponsorship_choice('verona', 'hotel') !== null && journey_sponsorship_choice('verona', 'entrance-fees') === null, 'Verona keeps hotel and drops unnamed entrance fees');
 check(journey_sponsorship_choice('getting-there', 'flights') !== null, 'getting there can be sponsored as one part of the trip');
+check(journey_sponsorship_choice('getting-there', 'ground-travel') === null, 'getting there does not sponsor family travel to Edmonton');
+check(journey_sponsorship_choice('getting-there', 'meals') === null, 'getting there is limited to the flight journey');
+check(journey_sponsorship_choice('pordenone', 'hotel') !== null && journey_sponsorship_choice('pordenone', 'meals') !== null, 'Pordenone lodging and meals stay because the itinerary has the team paying for B&Bs');
+check(journey_sponsorship_choice('pordenone', 'tournament')['aspect_label'] === 'Tournament costs', 'Pordenone keeps tournament costs');
 
 $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');
