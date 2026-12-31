@@ -10,6 +10,7 @@ use App\Services\ImageProcessor;
 use App\Services\MosaicExportService;
 use App\Services\MosaicService;
 use App\Services\PaymentService;
+use App\Services\SponsorLogoService;
 use App\Services\SubmissionService;
 use App\View;
 
@@ -56,7 +57,7 @@ final class AdminController
         Auth::requireAdmin();
         View::render('admin/content', [
             'title' => 'Website content',
-            'pages' => Database::all('SELECT * FROM pages ORDER BY slug'),
+            'pages' => Database::all('SELECT * FROM pages WHERE slug IN ("why","sponsor","contact","team") ORDER BY slug'),
         ], 'admin');
     }
 
@@ -64,7 +65,11 @@ final class AdminController
     {
         Auth::requireAdmin();
         require_post_csrf();
+        $allowed = ['why', 'sponsor', 'contact', 'team'];
         foreach (($_POST['pages'] ?? []) as $slug => $page) {
+            if (!in_array((string) $slug, $allowed, true)) {
+                continue;
+            }
             Database::exec('UPDATE pages SET title = ?, body = ?, updated_at = NOW() WHERE slug = ?', [
                 trim((string) ($page['title'] ?? '')),
                 trim((string) ($page['body'] ?? '')),
@@ -128,12 +133,8 @@ final class AdminController
     public function journey(): void
     {
         Auth::requireAdmin();
-        $route = Database::one('SELECT * FROM journey_routes WHERE is_active = 1 ORDER BY id DESC LIMIT 1');
         View::render('admin/journey', [
-            'title' => 'Journey',
-            'route' => $route,
-            'segments' => $route ? Database::all('SELECT * FROM journey_segments WHERE route_id = ? ORDER BY sort_order', [$route['id']]) : [],
-            'milestones' => $route ? Database::all('SELECT * FROM journey_milestones WHERE route_id = ? ORDER BY sort_order', [$route['id']]) : [],
+            'title' => 'Journey updates',
             'updates' => Database::all('SELECT * FROM journey_updates ORDER BY created_at DESC'),
         ], 'admin');
     }
@@ -142,46 +143,42 @@ final class AdminController
     {
         Auth::requireAdmin();
         require_post_csrf();
-        $action = $_POST['action'] ?? '';
-        $route = Database::one('SELECT * FROM journey_routes WHERE is_active = 1 ORDER BY id DESC LIMIT 1');
-        if ($action === 'route' && $route) {
-            Database::exec(
-                'UPDATE journey_routes SET name=?, origin_label=?, destination_label=?, total_km=? WHERE id=?',
-                [trim((string) $_POST['name']), trim((string) $_POST['origin_label']), trim((string) $_POST['destination_label']), (float) $_POST['total_km'], $route['id']]
-            );
-        } elseif ($action === 'segment' && $route) {
-            $id = (int) ($_POST['id'] ?? 0);
-            $vals = [$route['id'], trim((string) $_POST['title']), trim((string) $_POST['description']), (float) $_POST['start_km'], (float) $_POST['end_km'], (int) round(((float) $_POST['sponsorship']) * 100), (int) $_POST['sort_order']];
-            if ($id) {
-                Database::exec('UPDATE journey_segments SET title=?, description=?, start_km=?, end_km=?, sponsorship_cents=?, sort_order=? WHERE id=?', [$vals[1], $vals[2], $vals[3], $vals[4], $vals[5], $vals[6], $id]);
-            } else {
-                Database::insert('INSERT INTO journey_segments (route_id, title, description, start_km, end_km, sponsorship_cents, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, "available")', $vals);
-            }
-        } elseif ($action === 'delete_segment') {
-            Database::exec('DELETE FROM journey_segments WHERE id = ? AND status = "available"', [(int) $_POST['id']]);
-        } elseif ($action === 'milestone' && $route) {
-            $id = (int) ($_POST['id'] ?? 0);
-            $vals = [trim((string) $_POST['title']), trim((string) $_POST['description']), (float) $_POST['km_mark'], (int) round(((float) $_POST['unlock']) * 100), !empty($_POST['is_completed']) ? 1 : 0, (int) $_POST['sort_order']];
-            if ($id) {
-                Database::exec('UPDATE journey_milestones SET title=?, description=?, km_mark=?, unlock_cents=?, is_completed=?, sort_order=? WHERE id=?', [...$vals, $id]);
-            } else {
-                Database::insert('INSERT INTO journey_milestones (route_id, title, description, km_mark, unlock_cents, is_completed, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)', [$route['id'], ...$vals]);
-            }
-        } elseif ($action === 'update') {
-            Database::insert(
-                'INSERT INTO journey_updates (milestone_id, segment_id, title, body, media_url, media_type, is_published, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())',
-                [
-                    $_POST['milestone_id'] !== '' ? (int) $_POST['milestone_id'] : null,
-                    $_POST['segment_id'] !== '' ? (int) $_POST['segment_id'] : null,
-                    trim((string) $_POST['title']),
-                    trim((string) $_POST['body']),
-                    trim((string) $_POST['media_url']),
-                    $_POST['media_type'] ?? 'none',
-                    !empty($_POST['is_published']) ? 1 : 0,
-                ]
-            );
+        $action = (string) ($_POST['action'] ?? '');
+        $mediaType = (string) ($_POST['media_type'] ?? 'none');
+        if (!in_array($mediaType, ['none', 'photo', 'video'], true)) {
+            $mediaType = 'none';
         }
-        flash('success', 'Journey details saved.');
+        $title = trim((string) ($_POST['title'] ?? ''));
+        $body = trim((string) ($_POST['body'] ?? ''));
+        $mediaUrl = trim((string) ($_POST['media_url'] ?? ''));
+        $published = !empty($_POST['is_published']) ? 1 : 0;
+        if ($action === 'update') {
+            if ($title === '' || $body === '') {
+                flash('error', 'An update needs a title and body.');
+                redirect('/admin/journey');
+            }
+            Database::insert(
+                'INSERT INTO journey_updates (milestone_id, segment_id, title, body, media_url, media_type, is_published, created_at) VALUES (NULL, NULL, ?, ?, ?, ?, ?, NOW())',
+                [$title, $body, $mediaUrl, $mediaType, $published]
+            );
+            flash('success', 'Journey update added.');
+        } elseif ($action === 'save_update') {
+            $id = (int) ($_POST['id'] ?? 0);
+            if ($id < 1 || $title === '' || $body === '') {
+                flash('error', 'An update needs a title and body.');
+                redirect('/admin/journey');
+            }
+            Database::exec(
+                'UPDATE journey_updates SET title = ?, body = ?, media_url = ?, media_type = ?, is_published = ? WHERE id = ?',
+                [$title, $body, $mediaUrl, $mediaType, $published, $id]
+            );
+            flash('success', 'Journey update saved.');
+        } elseif ($action === 'delete_update') {
+            Database::exec('DELETE FROM journey_updates WHERE id = ?', [(int) ($_POST['id'] ?? 0)]);
+            flash('success', 'Journey update deleted.');
+        } else {
+            flash('error', 'That journey action is not available.');
+        }
         redirect('/admin/journey');
     }
 
@@ -385,9 +382,16 @@ final class AdminController
     public function sponsors(): void
     {
         Auth::requireAdmin();
+        $logos = new SponsorLogoService();
+        $logos->backfillMissingMosaicLogos();
+        $sponsors = Database::all('SELECT * FROM sponsors ORDER BY created_at DESC');
+        foreach ($sponsors as &$sponsor) {
+            $sponsor = $logos->withDisplayLogo($sponsor);
+        }
+        unset($sponsor);
         View::render('admin/sponsors', [
             'title' => 'Sponsors',
-            'sponsors' => Database::all('SELECT * FROM sponsors ORDER BY created_at DESC'),
+            'sponsors' => $sponsors,
         ], 'admin');
     }
 
@@ -395,6 +399,11 @@ final class AdminController
     {
         Auth::requireAdmin();
         require_post_csrf();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id < 1 || trim((string) ($_POST['display_name'] ?? '')) === '') {
+            flash('error', 'A public name is required.');
+            redirect('/admin/sponsors');
+        }
         Database::exec(
             'UPDATE sponsors SET display_name=?, website_url=?, is_public=?, recognition_blurb=?, updated_at=NOW() WHERE id=?',
             [
@@ -402,9 +411,21 @@ final class AdminController
                 trim((string) $_POST['website_url']),
                 !empty($_POST['is_public']) ? 1 : 0,
                 trim((string) $_POST['recognition_blurb']),
-                (int) $_POST['id'],
+                $id,
             ]
         );
+        $logos = new SponsorLogoService();
+        try {
+            if (!empty($_POST['remove_logo'])) {
+                $logos->clearLogo($id);
+            } else {
+                $logos->maybeStoreFromRequest($id);
+                $logos->adoptMosaicImage($id);
+            }
+        } catch (\Throwable $e) {
+            flash('error', $e->getMessage());
+            redirect('/admin/sponsors');
+        }
         flash('success', 'Sponsor recognition updated.');
         redirect('/admin/sponsors');
     }
@@ -463,7 +484,6 @@ final class AdminController
             'email' => setting('contact_email', (string) config('contact.email')),
             'facebook' => setting('social_facebook', ''),
             'instagram' => setting('social_instagram', ''),
-            'retention' => setting('original_retention_days', (string) config('privacy.original_retention_days')),
         ], 'admin');
     }
 
@@ -475,7 +495,6 @@ final class AdminController
         setting_set('contact_email', trim((string) $_POST['email']));
         setting_set('social_facebook', trim((string) $_POST['facebook']));
         setting_set('social_instagram', trim((string) $_POST['instagram']));
-        setting_set('original_retention_days', (string) (int) $_POST['retention']);
         flash('success', 'Settings saved.');
         redirect('/admin/settings');
     }

@@ -48,8 +48,6 @@ final class Router
             'GET /mosaic/revise/{token}' => [$mosaic, 'revise'],
             'POST /mosaic/revise/{token}' => [$mosaic, 'reviseSubmit'],
             'POST /checkout/donate' => [$checkout, 'donate'],
-            'POST /checkout/journey-segment' => [$checkout, 'segment'],
-            'POST /checkout/journey-distance' => [$checkout, 'distance'],
             'POST /checkout/journey-support' => [$checkout, 'support'],
             'GET /checkout/success' => [$checkout, 'success'],
             'GET /checkout/cancel' => [$checkout, 'cancel'],

@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Database;
-use App\Services\JourneyService;
 use App\Services\PaymentService;
 use App\Services\ReservationService;
+use App\Services\SponsorLogoService;
 use App\Services\StripeService;
 use App\Services\SubmissionService;
 use App\View;
@@ -28,6 +28,12 @@ final class CheckoutController
             'email' => $email,
             'is_public' => !empty($_POST['is_public']),
         ]);
+        try {
+            (new SponsorLogoService())->maybeStoreFromRequest($sponsorId);
+        } catch (\Throwable $e) {
+            flash('error', $e->getMessage());
+            redirect('/donate');
+        }
         $payment = (new PaymentService())->createPending([
             'purpose' => 'donation',
             'amount_cents' => $amount,
@@ -36,61 +42,6 @@ final class CheckoutController
             'sponsor_id' => $sponsorId,
         ]);
         $this->startCheckout($payment, '/donate');
-    }
-
-    public function segment(): void
-    {
-        require_post_csrf();
-        $segmentId = (int) ($_POST['segment_id'] ?? 0);
-        $email = trim((string) ($_POST['email'] ?? ''));
-        $name = trim((string) ($_POST['display_name'] ?? ''));
-        $segment = Database::one('SELECT * FROM journey_segments WHERE id = ?', [$segmentId]);
-        if (!$segment || $segment['status'] === 'sponsored' || $name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            flash('error', 'That segment cannot be sponsored right now.');
-            redirect('/journey');
-        }
-        $sponsorId = (new SubmissionService())->createSponsor([
-            'display_name' => $name,
-            'email' => $email,
-            'is_public' => !empty($_POST['is_public']),
-        ]);
-        $payment = (new PaymentService())->createPending([
-            'purpose' => 'journey_segment',
-            'amount_cents' => (int) $segment['sponsorship_cents'],
-            'currency' => 'CAD',
-            'email' => $email,
-            'segment_id' => $segmentId,
-            'sponsor_id' => $sponsorId,
-        ]);
-        $this->startCheckout($payment, '/journey');
-    }
-
-    public function distance(): void
-    {
-        require_post_csrf();
-        $km = (float) ($_POST['km'] ?? 0);
-        $email = trim((string) ($_POST['email'] ?? ''));
-        $name = trim((string) ($_POST['display_name'] ?? ''));
-        $price = (int) config('fundraising.journey_km_price_cents', 100);
-        $amount = (int) round($km * $price);
-        if ($km < 1 || $amount < 100 || $name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            flash('error', 'Choose at least 1 km and enter your name and email.');
-            redirect('/journey');
-        }
-        $sponsorId = (new SubmissionService())->createSponsor([
-            'display_name' => $name,
-            'email' => $email,
-            'is_public' => !empty($_POST['is_public']),
-        ]);
-        $payment = (new PaymentService())->createPending([
-            'purpose' => 'journey_distance',
-            'amount_cents' => $amount,
-            'currency' => 'CAD',
-            'email' => $email,
-            'sponsor_id' => $sponsorId,
-            'km_amount' => $km,
-        ]);
-        $this->startCheckout($payment, '/journey');
     }
 
     public function support(): void
@@ -117,6 +68,12 @@ final class CheckoutController
             'email' => $email,
             'is_public' => !empty($_POST['is_public']),
         ]);
+        try {
+            (new SponsorLogoService())->maybeStoreFromRequest($sponsorId);
+        } catch (\Throwable $e) {
+            flash('error', $e->getMessage());
+            redirect('/journey');
+        }
         $payment = (new PaymentService())->createPending([
             'purpose' => 'journey_distance',
             'amount_cents' => $amount,

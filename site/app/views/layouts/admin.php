@@ -17,7 +17,7 @@
       <a href="/admin/moderation">Moderation</a>
       <a href="/admin/payments">Payments</a>
       <a href="/admin/mosaic">Mosaic</a>
-      <a href="/admin/journey">Journey</a>
+      <a href="/admin/journey">Journey updates</a>
       <a href="/admin/team">Team</a>
       <a href="/admin/content">Content</a>
       <a href="/admin/announcements">Announcements</a>

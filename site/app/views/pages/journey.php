@@ -57,7 +57,7 @@
 </section>
 
 <dialog class="journey-donate-box" id="journey-donate-box">
-  <form class="stack" method="post" action="/checkout/journey-support">
+  <form class="stack" method="post" action="/checkout/journey-support" enctype="multipart/form-data">
     <?= App\Csrf::field() ?>
     <input type="hidden" name="blurb" value="">
     <input type="hidden" name="aspect" value="">
@@ -72,6 +72,7 @@
     <label>Name <input name="display_name" required></label>
     <label>Email <input type="email" name="email" required></label>
     <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
+    <?php require APP_ROOT . '/views/pages/_logo-field.php'; ?>
     <div class="btn-row">
       <button class="btn" type="submit">Continue to payment</button>
       <button class="btn btn-secondary" type="button" data-close-donate>Cancel</button>

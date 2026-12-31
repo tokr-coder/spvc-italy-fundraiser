@@ -7,6 +7,7 @@ use App\Database;
 use App\Services\MosaicService;
 use App\Services\PaymentService;
 use App\Services\ReservationService;
+use App\Services\SponsorLogoService;
 use App\Services\StripeService;
 use App\Services\SubmissionService;
 use App\Services\ImageProcessor;
@@ -254,6 +255,7 @@ final class MosaicController
                 'website_url' => $payload['website_url'],
                 'is_public' => $payload['is_public'],
             ]);
+            (new SponsorLogoService())->maybeStoreFromRequest($sponsorId);
             $reservation = (new ReservationService())->hold($tileId);
             $config = (new MosaicService())->config();
             $payment = (new PaymentService())->createPending([

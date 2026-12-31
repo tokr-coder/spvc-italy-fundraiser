@@ -1,6 +1,6 @@
 <section class="page-hero">
   <div class="wrap split">
-    <form class="card stack" method="post" action="/mosaic/contribute/<?= (int) $tile['id'] ?>" id="text-tile-form" data-section="<?= e($tile['flag_section']) ?>" data-max="<?= (int) $config['text_max_chars'] ?>">
+    <form class="card stack" method="post" action="/mosaic/contribute/<?= (int) $tile['id'] ?>" id="text-tile-form" enctype="multipart/form-data" data-section="<?= e($tile['flag_section']) ?>" data-max="<?= (int) $config['text_max_chars'] ?>">
       <?= App\Csrf::field() ?>
       <input type="hidden" name="type" value="text">
       <h1>Text-only tile</h1>
