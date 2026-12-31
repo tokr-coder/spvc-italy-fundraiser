@@ -6,10 +6,10 @@
   </div>
 </section>
 
-<?php foreach ($board['stops'] as $stop): ?>
-  <section class="band journey-blurb" id="<?= e($stop['id']) ?>">
-    <div class="wrap band-inner">
-      <article class="journey-card<?= !empty($stop['complete']) ? ' is-complete' : '' ?>">
+<section class="band journey-blurb">
+  <div class="wrap band-inner journey-stop-grid">
+    <?php foreach ($board['stops'] as $stop): ?>
+      <article class="journey-card<?= !empty($stop['complete']) ? ' is-complete' : '' ?>" id="<?= e($stop['id']) ?>">
         <?php if (!empty($stop['image'])): ?>
           <div class="dest-art journey-art" style="background-image: url('<?= e(asset($stop['image'])) ?>')" role="img" aria-label="Illustrated <?= e($stop['title']) ?>"></div>
         <?php endif; ?>
@@ -52,9 +52,9 @@
           </div>
         </div>
       </article>
-    </div>
-  </section>
-<?php endforeach; ?>
+    <?php endforeach; ?>
+  </div>
+</section>
 
 <dialog class="journey-donate-box" id="journey-donate-box">
   <form class="stack" method="post" action="/checkout/journey-support">
@@ -64,6 +64,11 @@
     <p class="kicker">Journey sponsorship</p>
     <h2 id="journey-donate-title">Sponsor this item</h2>
     <label>Donation amount (CAD) <input type="number" min="5" step="1" name="custom_amount" value="25" required></label>
+    <div class="journey-amount-suggest" role="group" aria-label="Suggested donation amounts">
+      <?php foreach ([25, 50, 100, 150, 200, 250] as $suggestedAmount): ?>
+        <button class="journey-amount-btn" type="button" data-amount="<?= (int) $suggestedAmount ?>">$<?= (int) $suggestedAmount ?></button>
+      <?php endforeach; ?>
+    </div>
     <label>Name <input name="display_name" required></label>
     <label>Email <input type="email" name="email" required></label>
     <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>

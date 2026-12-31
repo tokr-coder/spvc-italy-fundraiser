@@ -223,7 +223,9 @@ function journey_sponsorship_blurbs(): array
             'body' => 'SPVC U17 Yellow is travelling from Grande Prairie to Italy for nine days, 22–30 March 2027. This part of the trip is the journey there.',
             'possible' => null,
             'aspects' => [
-                'flights' => 'Flights',
+                'edmonton-toronto' => 'Sponsor Edmonton - Toronto',
+                'toronto-zurich' => 'Sponsor Toronto - Zurich',
+                'zurich-venice' => 'Sponsor Zurich - Venice',
             ],
         ],
         [
@@ -234,9 +236,9 @@ function journey_sponsorship_blurbs(): array
             'body' => 'The team arrives in Venice, spends an evening together in the historic centre, and later returns for a night near the airport before the flight home.',
             'possible' => 'Possible activities: a sunset gondola ride, a team picnic in St Mark’s Square, or a walk for gelato.',
             'aspects' => [
-                'meals' => 'Meals',
-                'travel' => 'Travel',
-                'hotel' => 'Hotel',
+                'vehicles' => 'Sponsor Vehicles',
+                'hotel' => 'Sponsor Hotel',
+                'evening-activity' => 'Sponsor Evening Activity',
             ],
         ],
         [
@@ -247,9 +249,10 @@ function journey_sponsorship_blurbs(): array
             'body' => 'After Venice, the team travels to Verona, checks in, and spends the next morning in the city, including Holy Thursday.',
             'possible' => 'Possible activity: a group pasta-making session.',
             'aspects' => [
-                'meals' => 'Meals',
-                'travel' => 'Travel',
-                'hotel' => 'Hotel',
+                'lunch' => 'Sponsor Lunch',
+                'hotel' => 'Sponsor Hotel',
+                'group-activity' => 'Sponsor Group Activity',
+                'supper' => 'Sponsor Supper',
             ],
         ],
         [
@@ -260,10 +263,10 @@ function journey_sponsorship_blurbs(): array
             'body' => 'Pordenone is the tournament city. The team stays in the area, walks the medieval streets, and plays in the Cornacchia World Cup from 26–29 March 2027. After awards, the team returns to Venice for the night.',
             'possible' => 'Possible activity after opening ceremonies: exploring and gelato.',
             'aspects' => [
-                'meals' => 'Meals',
-                'travel' => 'Travel',
-                'hotel' => 'Hotel',
-                'tournament' => 'Tournament costs',
+                'meals' => 'Sponsor Meals',
+                'accommodations' => 'Sponsor Accommodations',
+                'sightseeing' => 'Sponsor Sightseeing',
+                'tournament' => 'Sponsor Tournament',
             ],
         ],
     ];

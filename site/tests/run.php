@@ -232,15 +232,22 @@ $supportPayment = $payments->createPending([
 $supportCheckout = $stripe->checkoutSessionParams($supportPayment, '/checkout/success', '/journey');
 check(($supportCheckout['payment_intent_data']['metadata']['journey_aspect'] ?? null) === 'meals', 'named journey sponsorship metadata includes the chosen aspect');
 check(($supportCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'named journey sponsorship Checkout uses the Dashboard payment description');
-check(journey_sponsorship_choice('venice', 'hotel')['aspect_label'] === 'Hotel', 'Venice hotel is a named journey sponsorship');
-check(journey_sponsorship_choice('venice', 'meals') !== null && journey_sponsorship_choice('venice', 'travel') !== null, 'Venice meals and travel are named journey sponsorships');
+check(journey_sponsorship_choice('venice', 'hotel')['aspect_label'] === 'Sponsor Hotel', 'Venice hotel is a named journey sponsorship');
+check(journey_sponsorship_choice('venice', 'vehicles') !== null && journey_sponsorship_choice('venice', 'evening-activity') !== null, 'Venice vehicles and evening activity are named journey sponsorships');
+check(journey_sponsorship_choice('venice', 'meals') === null && journey_sponsorship_choice('venice', 'travel') === null, 'Venice no longer offers the old meals and travel items');
 check(journey_sponsorship_choice('venice', 'entrance-fees') === null, 'Venice does not offer entrance fees without a named paid admission');
-check(journey_sponsorship_choice('verona', 'hotel') !== null && journey_sponsorship_choice('verona', 'entrance-fees') === null, 'Verona keeps hotel and drops unnamed entrance fees');
-check(journey_sponsorship_choice('getting-there', 'flights') !== null, 'getting there can be sponsored as one part of the trip');
+check(journey_sponsorship_choice('verona', 'hotel')['aspect_label'] === 'Sponsor Hotel' && journey_sponsorship_choice('verona', 'lunch') !== null && journey_sponsorship_choice('verona', 'group-activity') !== null && journey_sponsorship_choice('verona', 'supper') !== null, 'Verona keeps hotel and adds lunch, group activity, and supper');
+check(journey_sponsorship_choice('verona', 'meals') === null && journey_sponsorship_choice('verona', 'travel') === null && journey_sponsorship_choice('verona', 'entrance-fees') === null, 'Verona drops the old meals and travel items');
+check(journey_sponsorship_choice('getting-there', 'edmonton-toronto')['aspect_label'] === 'Sponsor Edmonton - Toronto', 'getting there sponsors the Edmonton to Toronto flight leg');
+check(journey_sponsorship_choice('getting-there', 'toronto-zurich')['aspect_label'] === 'Sponsor Toronto - Zurich', 'getting there sponsors the Toronto to Zurich flight leg');
+check(journey_sponsorship_choice('getting-there', 'zurich-venice')['aspect_label'] === 'Sponsor Zurich - Venice', 'getting there sponsors the Zurich to Venice flight leg');
+check(journey_sponsorship_choice('getting-there', 'flights') === null, 'getting there no longer offers a single flights item');
 check(journey_sponsorship_choice('getting-there', 'ground-travel') === null, 'getting there does not sponsor family travel to Edmonton');
 check(journey_sponsorship_choice('getting-there', 'meals') === null, 'getting there is limited to the flight journey');
-check(journey_sponsorship_choice('pordenone', 'hotel') !== null && journey_sponsorship_choice('pordenone', 'meals') !== null, 'Pordenone lodging and meals stay because the itinerary has the team paying for B&Bs');
-check(journey_sponsorship_choice('pordenone', 'tournament')['aspect_label'] === 'Tournament costs', 'Pordenone keeps tournament costs');
+check(journey_sponsorship_choice('pordenone', 'accommodations')['aspect_label'] === 'Sponsor Accommodations' && journey_sponsorship_choice('pordenone', 'meals')['aspect_label'] === 'Sponsor Meals', 'Pordenone lodging and meals stay because the itinerary has the team paying for B&Bs');
+check(journey_sponsorship_choice('pordenone', 'sightseeing')['aspect_label'] === 'Sponsor Sightseeing', 'Pordenone sightseeing is a named journey sponsorship');
+check(journey_sponsorship_choice('pordenone', 'tournament')['aspect_label'] === 'Sponsor Tournament', 'Pordenone keeps tournament sponsorship');
+check(journey_sponsorship_choice('pordenone', 'hotel') === null && journey_sponsorship_choice('pordenone', 'travel') === null, 'Pordenone no longer offers the old hotel and travel items');
 check(journey_split_cents(100, 3) === [33, 33, 34], 'leftover cents go on the last journey item');
 $goalModel = journey_goal_model(
     ['goal_cents' => 1200000],
@@ -249,9 +256,20 @@ $goalModel = journey_goal_model(
 check($goalModel['mosaic_goal_cents'] === 594000, 'mosaic goal is tiles times tile price');
 check($goalModel['journey_goal_cents'] === 606000, 'journey goal is the overall goal minus the mosaic goal');
 check($goalModel['stops']['getting-there']['goal_cents'] === 151500, 'each journey stop is one quarter of the journey goal');
-check($goalModel['stops']['getting-there']['items']['flights']['goal_cents'] === 151500, 'getting there puts the whole stop goal on flights');
-check($goalModel['stops']['venice']['items']['meals']['goal_cents'] === 50500, 'Venice meals receive an even share of the stop goal');
-check($goalModel['stops']['pordenone']['items']['tournament']['goal_cents'] === 37875, 'Pordenone tournament costs receive an even share of the stop goal');
+check($goalModel['stops']['getting-there']['items']['edmonton-toronto']['goal_cents'] === 50500, 'getting there splits the stop goal evenly across the three flight legs');
+check($goalModel['stops']['getting-there']['items']['zurich-venice']['goal_cents'] === 50500, 'the last getting-there flight leg keeps the even share when cents divide cleanly');
+check($goalModel['stops']['venice']['items']['vehicles']['goal_cents'] === 50500, 'Venice vehicles receive an even share of the stop goal');
+check($goalModel['stops']['verona']['items']['lunch']['goal_cents'] === 37875, 'Verona lunch receives an even share of the stop goal');
+check($goalModel['stops']['pordenone']['items']['tournament']['goal_cents'] === 37875, 'Pordenone tournament receives an even share of the stop goal');
+$liveGoalModel = journey_goal_model(
+    ['goal_cents' => 2500000],
+    ['rows_count' => 11, 'cols_count' => 18, 'tile_price_cents' => 2500]
+);
+check($liveGoalModel['journey_goal_cents'] === 2005000, 'live journey goal stays overall minus mosaic until admin changes the saved goal and tile price');
+check($liveGoalModel['stops']['getting-there']['items']['edmonton-toronto']['goal_cents'] === 167083, 'live getting-there legs split the stop goal with leftover cents on the last item');
+check($liveGoalModel['stops']['getting-there']['items']['zurich-venice']['goal_cents'] === 167084, 'live leftover cents land on the last getting-there item');
+check($liveGoalModel['stops']['pordenone']['items']['meals']['goal_cents'] === 125312, 'live Pordenone meals receive an even share of the stop goal');
+check($liveGoalModel['stops']['pordenone']['items']['tournament']['goal_cents'] === 125314, 'live leftover cents land on the last Pordenone item');
 $paidSupport = $payments->createPending([
     'purpose' => 'journey_distance',
     'amount_cents' => 2500,
@@ -273,6 +291,52 @@ $payments->markPaidFromSession((object) [
 ], (int) $paidSupport['id']);
 $progress = journey_paid_progress();
 check(($progress['venice']['hotel'] ?? 0) >= 2500, 'journey progress counts paid sponsorships from metadata');
+$beforeOld = journey_paid_progress();
+$oldFlights = $payments->createPending([
+    'purpose' => 'journey_distance',
+    'amount_cents' => 4000,
+    'currency' => 'CAD',
+    'email' => 'old-flights@example.com',
+    'metadata' => [
+        'journey_blurb' => 'getting-there',
+        'journey_aspect' => 'flights',
+        'journey_label' => 'Getting there · Flights',
+    ],
+]);
+$payments->markPaidFromSession((object) [
+    'id' => 'cs_old_flights_' . bin2hex(random_bytes(3)),
+    'client_reference_id' => $oldFlights['public_ref'],
+    'payment_intent' => 'pi_old_flights',
+    'customer_email' => 'old-flights@example.com',
+    'customer_details' => (object) ['email' => 'old-flights@example.com'],
+    'metadata' => (object) ['payment_ref' => $oldFlights['public_ref']],
+], (int) $oldFlights['id']);
+$oldVeniceMeals = $payments->createPending([
+    'purpose' => 'journey_distance',
+    'amount_cents' => 3500,
+    'currency' => 'CAD',
+    'email' => 'old-meals@example.com',
+    'metadata' => [
+        'journey_blurb' => 'venice',
+        'journey_aspect' => 'meals',
+        'journey_label' => 'Venice · Meals',
+    ],
+]);
+$payments->markPaidFromSession((object) [
+    'id' => 'cs_old_meals_' . bin2hex(random_bytes(3)),
+    'client_reference_id' => $oldVeniceMeals['public_ref'],
+    'payment_intent' => 'pi_old_meals',
+    'customer_email' => 'old-meals@example.com',
+    'customer_details' => (object) ['email' => 'old-meals@example.com'],
+    'metadata' => (object) ['payment_ref' => $oldVeniceMeals['public_ref']],
+], (int) $oldVeniceMeals['id']);
+$afterOld = journey_paid_progress();
+check(($afterOld['getting-there']['edmonton-toronto'] ?? 0) === ($beforeOld['getting-there']['edmonton-toronto'] ?? 0), 'old flights payments are not remapped onto Edmonton - Toronto');
+check(($afterOld['getting-there']['toronto-zurich'] ?? 0) === ($beforeOld['getting-there']['toronto-zurich'] ?? 0), 'old flights payments are not remapped onto Toronto - Zurich');
+check(($afterOld['getting-there']['zurich-venice'] ?? 0) === ($beforeOld['getting-there']['zurich-venice'] ?? 0), 'old flights payments are not remapped onto Zurich - Venice');
+check(($afterOld['venice']['vehicles'] ?? 0) === ($beforeOld['venice']['vehicles'] ?? 0), 'old Venice meals payments are not remapped onto vehicles');
+check(($afterOld['venice']['evening-activity'] ?? 0) === ($beforeOld['venice']['evening-activity'] ?? 0), 'old Venice meals payments are not remapped onto evening activity');
+check(($afterOld['venice']['hotel'] ?? 0) === ($beforeOld['venice']['hotel'] ?? 0), 'old Venice meals payments are not remapped onto hotel');
 
 $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');

@@ -171,6 +171,7 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .checkout-card { max-width: 720px; }
 .journal-note { border-top: 3px solid var(--gold); }
 .plain-card.card { background: var(--card); }
+.journey-stop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
 .journey-card { background: rgba(251,246,236,.96); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
 .journey-card.is-complete { border-color: var(--gold); box-shadow: 0 16px 36px rgba(196, 161, 90, 0.22); }
 .journey-art { height: 220px; }
@@ -178,7 +179,7 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .journey-stop-progress { display: grid; gap: .55rem; margin: 1rem 0 1.1rem; }
 .journey-stop-progress-copy { display: flex; justify-content: space-between; gap: 1rem; font-weight: 800; }
 .journey-complete { margin: 0; color: var(--green-dark); font-weight: 800; }
-.journey-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+.journey-item-grid { display: grid; grid-template-columns: 1fr; gap: .75rem; }
 .journey-item-btn { position: relative; overflow: hidden; display: grid; gap: .25rem; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: #fffdf8; color: var(--ink); padding: .9rem 1rem; cursor: pointer; font: inherit; }
 .journey-item-fill { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: linear-gradient(90deg, rgba(31,122,69,.28), rgba(212,177,90,.34)); }
 .journey-item-name, .journey-item-meta { position: relative; z-index: 1; }
@@ -187,8 +188,11 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .journey-item-btn.is-complete { border-color: var(--green); }
 .journey-donate-box { width: min(460px, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem; background: var(--card); box-shadow: var(--shadow); }
 .journey-donate-box::backdrop { background: rgba(20, 53, 38, 0.45); }
+.journey-amount-suggest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.journey-amount-btn { border: 1px solid var(--line); border-radius: 999px; background: #fffdf8; color: var(--ink); padding: .55rem .4rem; font: inherit; font-weight: 800; cursor: pointer; }
+.journey-amount-btn:hover, .journey-amount-btn:focus-visible { border-color: var(--green); color: var(--green-dark); }
 @media (max-width: 860px) {
-  .hero-grid, .split, .cards, .tile-choice, .footer-grid, .progress-strip-inner, .dest-grid, .tournament-days { grid-template-columns: 1fr; }
+  .hero-grid, .split, .cards, .tile-choice, .footer-grid, .progress-strip-inner, .dest-grid, .tournament-days, .journey-stop-grid { grid-template-columns: 1fr; }
   .nav-toggle { display: inline-flex; }
   .site-nav { display: none; width: 100%; }
   .site-nav.open { display: flex; flex-direction: column; align-items: flex-start; }
