@@ -1,75 +1,83 @@
-<section class="section">
+<section class="page-hero">
   <div class="wrap">
+    <p class="kicker">SPVC U17 Yellow · 22–30 March 2027</p>
     <h1>The Journey to Italy</h1>
-    <?php if (!$journey['route']): ?>
-      <p>The route will appear here once it is configured.</p>
-    <?php else: ?>
-      <p class="lede"><?= e($journey['route']['origin_label']) ?> to <?= e($journey['route']['destination_label']) ?> · <?= e(number_format((float) $journey['route']['total_km'])) ?> km placeholder distance.</p>
-      <p><strong><?= e(number_format((float) $journey['sponsored_km'], 1)) ?> km</strong> sponsored · <?= e((string) $journey['progress']) ?>% of the route</p>
-      <div class="meter" aria-hidden="true"><span style="width: <?= e((string) $journey['progress']) ?>%"></span></div>
-      <svg class="journey-map" viewBox="0 0 1000 280" role="img" aria-label="Illustrated route from Grande Prairie to Pordenone">
-        <path d="M60 200 C 220 40, 420 40, 520 140 S 820 250, 940 80" fill="none" stroke="#0f7a43" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="60" cy="200" r="12" fill="#c81e32"/>
-        <circle cx="940" cy="80" r="12" fill="#c81e32"/>
-        <text x="40" y="240" font-size="18">Grande Prairie</text>
-        <text x="820" y="60" font-size="18">Pordenone</text>
-        <?php foreach ($journey['segments'] as $i => $segment):
-          $x = 140 + ($i * 200);
-          $y = 90 + (($i % 2) * 50);
-        ?>
-          <g>
-            <circle cx="<?= $x ?>" cy="<?= $y ?>" r="16" fill="<?= $segment['status'] === 'sponsored' ? '#0f7a43' : '#fff' ?>" stroke="#0f7a43" stroke-width="4"/>
-            <text x="<?= $x ?>" y="<?= $y + 38 ?>" font-size="13" text-anchor="middle"><?= e($segment['title']) ?></text>
-          </g>
-        <?php endforeach; ?>
-      </svg>
-      <div class="cards">
-        <?php foreach ($journey['segments'] as $segment): ?>
-          <article class="card">
-            <h2><?= e($segment['title']) ?></h2>
-            <p><?= e($segment['start_km']) ?>–<?= e($segment['end_km']) ?> km</p>
-            <p><?= nl2br(e(public_journey_text((string) $segment['description']))) ?></p>
-            <?php if ($segment['status'] === 'sponsored'): ?>
-              <p>Sponsored<?= !empty($segment['is_public']) ? ' by ' . e($segment['display_name']) : '' ?>.</p>
-            <?php else: ?>
-              <form class="stack" method="post" action="/checkout/journey-segment">
-                <?= App\Csrf::field() ?>
-                <input type="hidden" name="segment_id" value="<?= (int) $segment['id'] ?>">
-                <label>Name <input name="display_name" required></label>
-                <label>Email <input type="email" name="email" required></label>
-                <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
-                <button class="btn" type="submit">Sponsor for <?= e(money((int) $segment['sponsorship_cents'])) ?></button>
-              </form>
+    <p class="lede">Sponsor a named part of the trip. The journey goal is <?= e(money((int) $board['journey_goal_cents'])) ?>, split evenly across getting there, Venice, Verona, and Pordenone.</p>
+  </div>
+</section>
+
+<?php foreach ($board['stops'] as $stop): ?>
+  <section class="band journey-blurb" id="<?= e($stop['id']) ?>">
+    <div class="wrap band-inner">
+      <article class="journey-card<?= !empty($stop['complete']) ? ' is-complete' : '' ?>">
+        <?php if (!empty($stop['image'])): ?>
+          <div class="dest-art journey-art" style="background-image: url('<?= e(asset($stop['image'])) ?>')" role="img" aria-label="Illustrated <?= e($stop['title']) ?>"></div>
+        <?php endif; ?>
+        <div class="journey-copy">
+          <p class="kicker"><?= e($stop['kicker']) ?></p>
+          <h2><?= e($stop['title']) ?></h2>
+          <p><?= e($stop['body']) ?></p>
+          <?php if (!empty($stop['possible'])): ?>
+            <p class="possible"><?= e($stop['possible']) ?></p>
+          <?php endif; ?>
+
+          <div class="journey-stop-progress">
+            <div class="journey-stop-progress-copy">
+              <strong><?= e(money((int) $stop['raised_cents'])) ?></strong>
+              <span>of <?= e(money((int) $stop['goal_cents'])) ?></span>
+            </div>
+            <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= e((string) $stop['percent']) ?>" aria-label="<?= e($stop['title']) ?> progress">
+              <span style="width: <?= e((string) $stop['percent']) ?>%"></span>
+            </div>
+            <?php if (!empty($stop['complete'])): ?>
+              <p class="journey-complete">This stop is fully sponsored. Thank you.</p>
             <?php endif; ?>
-          </article>
-        <?php endforeach; ?>
-      </div>
-      <article class="card">
-        <h2>Contribute towards the distance</h2>
-        <form class="stack" method="post" action="/checkout/journey-distance">
-          <?= App\Csrf::field() ?>
-          <label>Kilometres <input type="number" min="1" step="1" name="km" value="10" required></label>
-          <p><?= e(money($kmPrice)) ?> per km</p>
-          <label>Name <input name="display_name" required></label>
-          <label>Email <input type="email" name="email" required></label>
-          <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
-          <button class="btn btn-secondary" type="submit">Support this distance</button>
-        </form>
+          </div>
+
+          <div class="journey-item-grid">
+            <?php foreach ($stop['items'] as $item): ?>
+              <button
+                class="journey-item-btn<?= !empty($item['complete']) ? ' is-complete' : '' ?>"
+                type="button"
+                data-blurb="<?= e($stop['id']) ?>"
+                data-aspect="<?= e($item['key']) ?>"
+                data-label="<?= e($stop['title'] . ' · ' . $item['label']) ?>"
+                style="--fill: <?= e((string) $item['percent']) ?>%"
+              >
+                <span class="journey-item-fill" aria-hidden="true"></span>
+                <span class="journey-item-name"><?= e($item['label']) ?></span>
+                <span class="journey-item-meta"><?= e(money((int) $item['raised_cents'])) ?> of <?= e(money((int) $item['goal_cents'])) ?></span>
+              </button>
+            <?php endforeach; ?>
+          </div>
+        </div>
       </article>
-      <h2>Milestones</h2>
-      <div class="cards">
-        <?php foreach ($journey['milestones'] as $milestone): ?>
-          <article class="card">
-            <h3><?= e($milestone['title']) ?></h3>
-            <p><?= e($milestone['km_mark']) ?> km · <?= !empty($milestone['unlocked']) ? 'Unlocked' : 'Locked' ?></p>
-            <p><?= nl2br(e(public_journey_text((string) $milestone['description']))) ?></p>
-          </article>
-        <?php endforeach; ?>
-      </div>
+    </div>
+  </section>
+<?php endforeach; ?>
+
+<dialog class="journey-donate-box" id="journey-donate-box">
+  <form class="stack" method="post" action="/checkout/journey-support">
+    <?= App\Csrf::field() ?>
+    <input type="hidden" name="blurb" value="">
+    <input type="hidden" name="aspect" value="">
+    <p class="kicker">Journey sponsorship</p>
+    <h2 id="journey-donate-title">Sponsor this item</h2>
+    <label>Donation amount (CAD) <input type="number" min="5" step="1" name="custom_amount" value="25" required></label>
+    <label>Name <input name="display_name" required></label>
+    <label>Email <input type="email" name="email" required></label>
+    <label class="choice"><input type="checkbox" name="is_public" value="1"> Show my name publicly</label>
+    <div class="btn-row">
+      <button class="btn" type="submit">Continue to payment</button>
+      <button class="btn btn-secondary" type="button" data-close-donate>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<?php if (!empty($journey['updates'])): ?>
+  <section class="band">
+    <div class="wrap band-inner">
       <h2>Stories and updates</h2>
-      <?php if (!$journey['updates']): ?>
-        <p>Trip photos, videos, and stories will appear here as milestones unlock.</p>
-      <?php endif; ?>
       <div class="cards">
         <?php foreach ($journey['updates'] as $update): ?>
           <article class="card">
@@ -81,12 +89,11 @@
               <?php else: ?>
                 <img src="<?= e($update['media_url']) ?>" alt="">
               <?php endif; ?>
-            <?php else: ?>
-              <img src="/assets/img/placeholder-update.svg" alt="Placeholder update image">
             <?php endif; ?>
           </article>
         <?php endforeach; ?>
       </div>
-    <?php endif; ?>
-  </div>
-</section>
+    </div>
+  </section>
+<?php endif; ?>
+<script src="<?= e(asset('js/journey.js')) ?>"></script>

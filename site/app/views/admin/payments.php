@@ -7,7 +7,16 @@
     <tr>
       <td><?= e($payment['public_ref']) ?></td>
       <td><?= e($payment['display_name']) ?></td>
-      <td><?= e($payment['purpose']) ?></td>
+      <td>
+        <?= e($payment['purpose']) ?>
+        <?php
+          $meta = json_decode((string) ($payment['metadata_json'] ?? ''), true);
+          $journeyLabel = is_array($meta) ? trim((string) ($meta['journey_label'] ?? '')) : '';
+        ?>
+        <?php if ($journeyLabel !== ''): ?>
+          <br><small><?= e($journeyLabel) ?></small>
+        <?php endif; ?>
+      </td>
       <td><?= e(money((int) $payment['amount_cents'])) ?></td>
       <td><?= e($payment['status']) ?></td>
       <td><?= e($payment['stripe_checkout_session_id']) ?></td>

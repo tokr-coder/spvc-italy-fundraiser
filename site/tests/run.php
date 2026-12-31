@@ -218,6 +218,62 @@ $segmentCheckout = $stripe->checkoutSessionParams($segmentPayment, '/checkout/su
 check(($segmentCheckout['payment_intent_data']['metadata']['segment_id'] ?? null) === '7', 'journey segment PaymentIntent metadata includes the segment id');
 check(($segmentCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'journey segment Checkout uses the Dashboard payment description');
 
+$supportPayment = $payments->createPending([
+    'purpose' => 'journey_distance',
+    'amount_cents' => 5000,
+    'currency' => 'CAD',
+    'email' => 'support@example.com',
+    'metadata' => [
+        'journey_blurb' => 'venice',
+        'journey_aspect' => 'meals',
+        'journey_label' => 'Venice · Meals',
+    ],
+]);
+$supportCheckout = $stripe->checkoutSessionParams($supportPayment, '/checkout/success', '/journey');
+check(($supportCheckout['payment_intent_data']['metadata']['journey_aspect'] ?? null) === 'meals', 'named journey sponsorship metadata includes the chosen aspect');
+check(($supportCheckout['payment_intent_data']['description'] ?? null) === StripeService::PAYMENT_DESCRIPTION, 'named journey sponsorship Checkout uses the Dashboard payment description');
+check(journey_sponsorship_choice('venice', 'hotel')['aspect_label'] === 'Hotel', 'Venice hotel is a named journey sponsorship');
+check(journey_sponsorship_choice('venice', 'meals') !== null && journey_sponsorship_choice('venice', 'travel') !== null, 'Venice meals and travel are named journey sponsorships');
+check(journey_sponsorship_choice('venice', 'entrance-fees') === null, 'Venice does not offer entrance fees without a named paid admission');
+check(journey_sponsorship_choice('verona', 'hotel') !== null && journey_sponsorship_choice('verona', 'entrance-fees') === null, 'Verona keeps hotel and drops unnamed entrance fees');
+check(journey_sponsorship_choice('getting-there', 'flights') !== null, 'getting there can be sponsored as one part of the trip');
+check(journey_sponsorship_choice('getting-there', 'ground-travel') === null, 'getting there does not sponsor family travel to Edmonton');
+check(journey_sponsorship_choice('getting-there', 'meals') === null, 'getting there is limited to the flight journey');
+check(journey_sponsorship_choice('pordenone', 'hotel') !== null && journey_sponsorship_choice('pordenone', 'meals') !== null, 'Pordenone lodging and meals stay because the itinerary has the team paying for B&Bs');
+check(journey_sponsorship_choice('pordenone', 'tournament')['aspect_label'] === 'Tournament costs', 'Pordenone keeps tournament costs');
+check(journey_split_cents(100, 3) === [33, 33, 34], 'leftover cents go on the last journey item');
+$goalModel = journey_goal_model(
+    ['goal_cents' => 1200000],
+    ['rows_count' => 11, 'cols_count' => 18, 'tile_price_cents' => 3000]
+);
+check($goalModel['mosaic_goal_cents'] === 594000, 'mosaic goal is tiles times tile price');
+check($goalModel['journey_goal_cents'] === 606000, 'journey goal is the overall goal minus the mosaic goal');
+check($goalModel['stops']['getting-there']['goal_cents'] === 151500, 'each journey stop is one quarter of the journey goal');
+check($goalModel['stops']['getting-there']['items']['flights']['goal_cents'] === 151500, 'getting there puts the whole stop goal on flights');
+check($goalModel['stops']['venice']['items']['meals']['goal_cents'] === 50500, 'Venice meals receive an even share of the stop goal');
+check($goalModel['stops']['pordenone']['items']['tournament']['goal_cents'] === 37875, 'Pordenone tournament costs receive an even share of the stop goal');
+$paidSupport = $payments->createPending([
+    'purpose' => 'journey_distance',
+    'amount_cents' => 2500,
+    'currency' => 'CAD',
+    'email' => 'progress@example.com',
+    'metadata' => [
+        'journey_blurb' => 'venice',
+        'journey_aspect' => 'hotel',
+        'journey_label' => 'Venice · Hotel',
+    ],
+]);
+$payments->markPaidFromSession((object) [
+    'id' => 'cs_progress_' . bin2hex(random_bytes(3)),
+    'client_reference_id' => $paidSupport['public_ref'],
+    'payment_intent' => 'pi_progress',
+    'customer_email' => 'progress@example.com',
+    'customer_details' => (object) ['email' => 'progress@example.com'],
+    'metadata' => (object) ['payment_ref' => $paidSupport['public_ref']],
+], (int) $paidSupport['id']);
+$progress = journey_paid_progress();
+check(($progress['venice']['hotel'] ?? 0) >= 2500, 'journey progress counts paid sponsorships from metadata');
+
 $mod = new ModerationService();
 check($mod->normalize('F.u_c k') === 'fuck', 'text normalization collapses spacing and punctuation');
 $flagged = $mod->moderateText('hello team');

@@ -212,6 +212,188 @@ function public_page_copy(string $slug, string $fallbackTitle, string $fallbackB
     ];
 }
 
+function journey_sponsorship_blurbs(): array
+{
+    return [
+        [
+            'id' => 'getting-there',
+            'kicker' => '22 March 2027',
+            'title' => 'Getting there',
+            'image' => null,
+            'body' => 'SPVC U17 Yellow is travelling from Grande Prairie to Italy for nine days, 22–30 March 2027. This part of the trip is the journey there.',
+            'possible' => null,
+            'aspects' => [
+                'flights' => 'Flights',
+            ],
+        ],
+        [
+            'id' => 'venice',
+            'kicker' => 'Arrival city',
+            'title' => 'Venice',
+            'image' => 'img/landmark-venice.jpg',
+            'body' => 'The team arrives in Venice, spends an evening together in the historic centre, and later returns for a night near the airport before the flight home.',
+            'possible' => 'Possible activities: a sunset gondola ride, a team picnic in St Mark’s Square, or a walk for gelato.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+            ],
+        ],
+        [
+            'id' => 'verona',
+            'kicker' => 'Historic city',
+            'title' => 'Verona',
+            'image' => 'img/landmark-verona.jpg',
+            'body' => 'After Venice, the team travels to Verona, checks in, and spends the next morning in the city, including Holy Thursday.',
+            'possible' => 'Possible activity: a group pasta-making session.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+            ],
+        ],
+        [
+            'id' => 'pordenone',
+            'kicker' => 'Tournament host',
+            'title' => 'Pordenone',
+            'image' => 'img/landmark-pordenone.jpg',
+            'body' => 'Pordenone is the tournament city. The team stays in the area, walks the medieval streets, and plays in the Cornacchia World Cup from 26–29 March 2027. After awards, the team returns to Venice for the night.',
+            'possible' => 'Possible activity after opening ceremonies: exploring and gelato.',
+            'aspects' => [
+                'meals' => 'Meals',
+                'travel' => 'Travel',
+                'hotel' => 'Hotel',
+                'tournament' => 'Tournament costs',
+            ],
+        ],
+    ];
+}
+
+function journey_split_cents(int $totalCents, int $parts): array
+{
+    $parts = max(1, $parts);
+    $base = intdiv(max(0, $totalCents), $parts);
+    $shares = array_fill(0, $parts, $base);
+    $shares[$parts - 1] += max(0, $totalCents) - ($base * $parts);
+    return $shares;
+}
+
+function journey_goal_model(?array $fund = null, ?array $mosaic = null): array
+{
+    $fund ??= (new App\Services\FundraisingService())->summary();
+    $mosaic ??= (new App\Services\MosaicService())->config();
+    $overall = (int) ($fund['goal_cents'] ?? 0);
+    $tiles = max(0, (int) ($mosaic['rows_count'] ?? 0) * (int) ($mosaic['cols_count'] ?? 0));
+    $mosaicGoal = $tiles * (int) ($mosaic['tile_price_cents'] ?? 0);
+    $journeyGoal = max(0, $overall - $mosaicGoal);
+    $blurbs = journey_sponsorship_blurbs();
+    $stopShares = journey_split_cents($journeyGoal, count($blurbs));
+    $stops = [];
+    foreach ($blurbs as $index => $blurb) {
+        $aspectKeys = array_keys($blurb['aspects']);
+        $itemShares = journey_split_cents($stopShares[$index], count($aspectKeys));
+        $items = [];
+        foreach ($aspectKeys as $itemIndex => $aspect) {
+            $items[$aspect] = [
+                'key' => $aspect,
+                'label' => $blurb['aspects'][$aspect],
+                'goal_cents' => $itemShares[$itemIndex],
+            ];
+        }
+        $stops[$blurb['id']] = [
+            'id' => $blurb['id'],
+            'goal_cents' => $stopShares[$index],
+            'items' => $items,
+        ];
+    }
+    return [
+        'overall_goal_cents' => $overall,
+        'mosaic_goal_cents' => $mosaicGoal,
+        'journey_goal_cents' => $journeyGoal,
+        'tile_count' => $tiles,
+        'stops' => $stops,
+    ];
+}
+
+function journey_paid_progress(): array
+{
+    $progress = [];
+    foreach (journey_sponsorship_blurbs() as $blurb) {
+        $progress[$blurb['id']] = [];
+        foreach ($blurb['aspects'] as $aspect => $label) {
+            $progress[$blurb['id']][$aspect] = 0;
+        }
+    }
+    if (!App\Database::available()) {
+        return $progress;
+    }
+    $rows = App\Database::all(
+        'SELECT amount_cents, metadata_json FROM payments
+         WHERE purpose = "journey_distance" AND status IN ("paid", "partially_refunded")'
+    );
+    foreach ($rows as $row) {
+        $meta = json_decode((string) ($row['metadata_json'] ?? ''), true);
+        if (!is_array($meta)) {
+            continue;
+        }
+        $blurb = (string) ($meta['journey_blurb'] ?? '');
+        $aspect = (string) ($meta['journey_aspect'] ?? '');
+        if (isset($progress[$blurb][$aspect])) {
+            $progress[$blurb][$aspect] += (int) $row['amount_cents'];
+        }
+    }
+    return $progress;
+}
+
+function journey_sponsorship_board(): array
+{
+    $goals = journey_goal_model();
+    $progress = journey_paid_progress();
+    $stops = [];
+    foreach (journey_sponsorship_blurbs() as $blurb) {
+        $stopGoal = (int) $goals['stops'][$blurb['id']]['goal_cents'];
+        $raised = 0;
+        $items = [];
+        foreach ($blurb['aspects'] as $aspect => $label) {
+            $itemGoal = (int) $goals['stops'][$blurb['id']]['items'][$aspect]['goal_cents'];
+            $itemRaised = (int) ($progress[$blurb['id']][$aspect] ?? 0);
+            $raised += $itemRaised;
+            $items[] = [
+                'key' => $aspect,
+                'label' => $label,
+                'goal_cents' => $itemGoal,
+                'raised_cents' => $itemRaised,
+                'percent' => $itemGoal > 0 ? min(100, round($itemRaised / $itemGoal * 100, 1)) : 0,
+                'complete' => $itemGoal > 0 && $itemRaised >= $itemGoal,
+            ];
+        }
+        $stops[] = $blurb + [
+            'goal_cents' => $stopGoal,
+            'raised_cents' => $raised,
+            'percent' => $stopGoal > 0 ? min(100, round($raised / $stopGoal * 100, 1)) : 0,
+            'complete' => $stopGoal > 0 && $raised >= $stopGoal,
+            'items' => $items,
+        ];
+    }
+    $goals['stops'] = $stops;
+    return $goals;
+}
+
+function journey_sponsorship_choice(string $blurbId, string $aspect): ?array
+{
+    foreach (journey_sponsorship_blurbs() as $blurb) {
+        if ($blurb['id'] === $blurbId && isset($blurb['aspects'][$aspect])) {
+            return [
+                'blurb_id' => $blurb['id'],
+                'blurb_title' => $blurb['title'],
+                'aspect' => $aspect,
+                'aspect_label' => $blurb['aspects'][$aspect],
+            ];
+        }
+    }
+    return null;
+}
+
 function is_placeholder_team_member(array $member): bool
 {
     $name = trim((string) ($member['display_name'] ?? ''));

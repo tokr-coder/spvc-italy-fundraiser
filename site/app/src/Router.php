@@ -50,6 +50,7 @@ final class Router
             'POST /checkout/donate' => [$checkout, 'donate'],
             'POST /checkout/journey-segment' => [$checkout, 'segment'],
             'POST /checkout/journey-distance' => [$checkout, 'distance'],
+            'POST /checkout/journey-support' => [$checkout, 'support'],
             'GET /checkout/success' => [$checkout, 'success'],
             'GET /checkout/cancel' => [$checkout, 'cancel'],
             'GET /checkout/simulate/{ref}' => [$checkout, 'simulate'],

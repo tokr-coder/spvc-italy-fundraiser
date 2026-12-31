@@ -30,9 +30,14 @@ $contactEmail = public_contact_email();
         <a href="/mosaic">Flag mosaic</a>
         <a href="/team">Team</a>
         <a href="/why">Why Italy</a>
-        <a href="/italy">Discover Italy</a>
-        <a href="/sponsor">Sponsor</a>
-        <a href="/contact">Contact</a>
+        <div class="nav-dropdown">
+          <a href="/sponsor">Sponsor</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="sponsor-menu" aria-label="Sponsor menu">▾</button>
+          <div id="sponsor-menu" class="nav-dropdown-menu">
+            <a href="/sponsor">Sponsorship options</a>
+            <a href="/contact">Contact</a>
+          </div>
+        </div>
         <a class="btn btn-small" href="/donate">Donate</a>
       </nav>
     </div>

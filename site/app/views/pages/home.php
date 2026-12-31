@@ -3,7 +3,7 @@ $venice = asset('img/landmark-venice.jpg');
 $verona = asset('img/landmark-verona.jpg');
 $pordenone = asset('img/landmark-pordenone.jpg');
 $teamPhoto = asset('img/team-photo.jpg');
-$tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 2500), (string) ($mosaicConfig['currency'] ?? 'CAD'));
+$tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 3000), (string) ($mosaicConfig['currency'] ?? 'CAD'));
 ?>
 <div class="home-canvas">
   <div class="home-art home-art-top" style="background-image: url('<?= e($venice) ?>')" aria-hidden="true"></div>
@@ -73,7 +73,7 @@ $tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 2500), (string) (
         <p class="kicker">Cornacchia World Cup</p>
         <h2>Tournament preview</h2>
         <p>Pordenone, 26–29 March 2027. Opening ceremony on Friday, qualification matches on Saturday, quarter-finals and the tournament party on Sunday, then finals and awards on Monday.</p>
-        <p><a href="/italy#tournament">See the tournament details</a></p>
+        <p><a href="/why#tournament">See the tournament details</a></p>
       </div>
       <div class="panel">
         <p class="meta">Opening ceremony</p>

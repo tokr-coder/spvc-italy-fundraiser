@@ -93,6 +93,45 @@ final class CheckoutController
         $this->startCheckout($payment, '/journey');
     }
 
+    public function support(): void
+    {
+        require_post_csrf();
+        $blurbId = trim((string) ($_POST['blurb'] ?? ''));
+        $aspect = trim((string) ($_POST['aspect'] ?? ''));
+        $amount = (int) round(((float) ($_POST['custom_amount'] ?? 0)) * 100);
+        $choiceRaw = trim((string) ($_POST['choice'] ?? ''));
+        if ($choiceRaw !== '' && str_contains($choiceRaw, ':')) {
+            [$aspect, $amountValue] = explode(':', $choiceRaw, 2);
+            $aspect = trim($aspect);
+            $amount = (int) round(((float) $amountValue) * 100);
+        }
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $name = trim((string) ($_POST['display_name'] ?? ''));
+        $choice = journey_sponsorship_choice($blurbId, $aspect);
+        if (!$choice || $amount < 500 || $name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            flash('error', 'Choose a journey sponsorship of at least $5 and enter your name and a valid email.');
+            redirect('/journey');
+        }
+        $sponsorId = (new SubmissionService())->createSponsor([
+            'display_name' => $name,
+            'email' => $email,
+            'is_public' => !empty($_POST['is_public']),
+        ]);
+        $payment = (new PaymentService())->createPending([
+            'purpose' => 'journey_distance',
+            'amount_cents' => $amount,
+            'currency' => 'CAD',
+            'email' => $email,
+            'sponsor_id' => $sponsorId,
+            'metadata' => [
+                'journey_blurb' => $choice['blurb_id'],
+                'journey_aspect' => $choice['aspect'],
+                'journey_label' => $choice['blurb_title'] . ' · ' . $choice['aspect_label'],
+            ],
+        ]);
+        $this->startCheckout($payment, '/journey');
+    }
+
     public function success(): void
     {
         $ref = (string) ($_GET['ref'] ?? '');

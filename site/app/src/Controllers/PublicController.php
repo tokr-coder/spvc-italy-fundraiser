@@ -35,7 +35,7 @@ final class PublicController
         View::render('pages/journey', [
             'title' => 'The Journey to Italy',
             'journey' => (new JourneyService())->overview(),
-            'kmPrice' => (int) config('fundraising.journey_km_price_cents', 100),
+            'board' => journey_sponsorship_board(),
         ]);
     }
 
@@ -58,10 +58,10 @@ final class PublicController
     public function why(): void
     {
         View::render('pages/why', [
-            'title' => 'Why We Are Going',
+            'title' => 'Why Italy',
             'page' => public_page_copy(
                 'why',
-                'Why we are going',
+                'Why Italy',
                 'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'
             ),
         ]);
@@ -69,25 +69,24 @@ final class PublicController
 
     public function italy(): void
     {
-        View::render('pages/italy', [
-            'title' => 'Discover Italy',
-            'page' => public_page_copy(
-                'italy',
-                'Discover Italy',
-                'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed here. Ideas that are not booked stay labelled as possibilities.'
-            ),
-        ]);
+        redirect('/why', 301);
     }
 
     public function sponsor(): void
     {
+        $page = public_page_copy(
+            'sponsor',
+            'Why sponsor us',
+            'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, named journey sponsorships, and direct donations. Larger sponsorship conversations can start from the contact page.'
+        );
+        $page['body'] = str_replace(
+            'mosaic tiles, journey segments, and direct donations',
+            'mosaic tiles, named journey sponsorships, and direct donations',
+            (string) $page['body']
+        );
         View::render('pages/sponsor', [
             'title' => 'Why Sponsor Us',
-            'page' => public_page_copy(
-                'sponsor',
-                'Why sponsor us',
-                'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, journey segments, and direct donations. Larger sponsorship conversations can start from the contact page.'
-            ),
+            'page' => $page,
             'sponsors' => Database::all('SELECT display_name, website_url, recognition_blurb, logo_path FROM sponsors WHERE is_public = 1 ORDER BY display_name'),
         ]);
     }
