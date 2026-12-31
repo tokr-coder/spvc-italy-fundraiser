@@ -32,7 +32,17 @@
       <h2>Larger sponsorships</h2>
       <p>For presenting sponsorships or in-kind support, use the <a href="/contact">contact form</a>. Recognition can include a public name, message, logo, and website link when approved.</p>
     </article>
-    <h2>Public sponsors</h2>
+  </div>
+</section>
+
+<?php
+  $showSponsorLink = false;
+  require APP_ROOT . '/views/partials/sponsor-carousels.php';
+?>
+
+<section class="band" id="all-sponsors">
+  <div class="wrap band-inner">
+    <h2>All sponsors</h2>
     <div class="cards">
       <?php foreach ($sponsors as $sponsor): ?>
         <article class="card">

@@ -192,6 +192,41 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .journey-amount-suggest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .journey-amount-btn { border: 1px solid var(--line); border-radius: 999px; background: #fffdf8; color: var(--ink); padding: .55rem .4rem; font: inherit; font-weight: 800; cursor: pointer; }
 .journey-amount-btn:hover, .journey-amount-btn:focus-visible { border-color: var(--green); color: var(--green-dark); }
+#sponsors, #all-sponsors { scroll-margin-top: 6.5rem; }
+.sponsor-showcase-head { display: flex; justify-content: space-between; gap: 1rem; align-items: end; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.sponsor-showcase-head h2 { margin: 0; }
+.sponsor-carousel { margin: 0 0 1.4rem; }
+.sponsor-carousel-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .7rem; }
+.sponsor-carousel-toolbar h3 { margin: 0; }
+.sponsor-carousel-pause { border: 1px solid var(--line); background: #fffdf8; color: var(--ink); border-radius: 999px; padding: .4rem .85rem; font: inherit; font-weight: 800; cursor: pointer; }
+.sponsor-carousel-viewport { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgba(251,246,236,.94); box-shadow: var(--shadow); }
+.sponsor-carousel-track { display: flex; width: max-content; animation: sponsor-marquee 42s linear infinite; }
+.sponsor-carousel-small .sponsor-carousel-track { animation-duration: 18s; }
+.sponsor-carousel-row + .sponsor-carousel-row { border-top: 1px solid var(--line); }
+.sponsor-carousel-row.is-reverse .sponsor-carousel-track { animation-direction: reverse; }
+.sponsor-carousel-list { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 1rem; }
+.sponsor-major-card { min-width: 220px; min-height: 148px; display: grid; place-items: center; gap: .7rem; padding: 1.1rem 1.2rem; background: #fffdf8; border: 1px solid var(--line); border-radius: 16px; text-align: center; font-family: "Fraunces", Georgia, serif; font-size: 1.35rem; }
+.sponsor-major-card img { max-height: 84px; width: auto; max-width: 180px; object-fit: contain; margin: 0; }
+.sponsor-small-name { white-space: nowrap; padding: .35rem .9rem; border-radius: 999px; background: #fffdf8; border: 1px solid var(--line); font-weight: 800; }
+.sponsor-carousel:hover .sponsor-carousel-track,
+.sponsor-carousel:focus-within .sponsor-carousel-track,
+.sponsor-carousel.is-paused .sponsor-carousel-track { animation-play-state: paused; }
+@keyframes sponsor-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-carousel-viewport { overflow: visible; }
+  .sponsor-carousel-track { animation: none; width: auto; flex-wrap: wrap; }
+  .sponsor-carousel-list[aria-hidden="true"] { display: none; }
+  .sponsor-carousel-list { flex-wrap: wrap; }
+  .sponsor-carousel-pause { display: none; }
+}
+@media (max-width: 860px) {
+  .sponsor-showcase-head { align-items: stretch; }
+  .sponsor-showcase-head .btn { width: 100%; }
+  .sponsor-major-card { min-width: 180px; min-height: 124px; font-size: 1.15rem; }
+}
 @media (max-width: 860px) {
   .hero-grid, .split, .cards, .tile-choice, .footer-grid, .progress-strip-inner, .dest-grid, .tournament-days, .journey-stop-grid { grid-template-columns: 1fr; }
   .nav-toggle { display: inline-flex; }

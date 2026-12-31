@@ -74,5 +74,6 @@ $contactEmail = public_contact_email();
     </div>
   </footer>
   <script src="<?= e(asset('js/app.js')) ?>"></script>
+  <script src="<?= e(asset('js/sponsor-carousels.js')) ?>"></script>
 </body>
 </html>
