@@ -9,7 +9,7 @@ use App\Services\InstallService;
 use App\Services\JourneyService;
 use App\Services\MosaicService;
 use App\Services\ReservationService;
-use App\Services\SponsorLogoService;
+use App\Services\SponsorBoardService;
 use App\View;
 
 final class PublicController
@@ -20,12 +20,15 @@ final class PublicController
         $mosaic = new MosaicService();
         $announcements = Database::all('SELECT * FROM announcements WHERE is_published = 1 ORDER BY published_at DESC LIMIT 3');
         $announcements = array_values(array_filter($announcements, static fn(array $item): bool => !is_placeholder_announcement($item)));
+        $sponsorBoard = (new SponsorBoardService())->board();
         View::render('pages/home', [
             'title' => 'Home',
             'fund' => (new FundraisingService())->summary(),
             'announcements' => $announcements,
             'mosaicConfig' => $mosaic->config(),
             'mosaicTiles' => $mosaic->tilesForPublic(),
+            'sponsorBoard' => $sponsorBoard,
+            'smallerRows' => (new SponsorBoardService())->smallerRows($sponsorBoard['smaller']),
         ]);
     }
 
@@ -83,10 +86,13 @@ final class PublicController
             'mosaic tiles, named journey sponsorships, and direct donations',
             (string) $page['body']
         );
+        $sponsorBoard = (new SponsorBoardService())->board();
         View::render('pages/sponsor', [
             'title' => 'Why Sponsor Us',
             'page' => $page,
-            'sponsors' => (new SponsorLogoService())->publicSponsors(),
+            'sponsors' => $sponsorBoard['all'],
+            'sponsorBoard' => $sponsorBoard,
+            'smallerRows' => (new SponsorBoardService())->smallerRows($sponsorBoard['smaller']),
         ]);
     }
 

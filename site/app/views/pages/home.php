@@ -133,6 +133,11 @@ $tilePrice = money((int) ($mosaicConfig['tile_price_cents'] ?? 3000), (string) (
     </div>
   </section>
 
+  <?php
+    $showSponsorLink = true;
+    require APP_ROOT . '/views/partials/sponsor-carousels.php';
+  ?>
+
   <section class="band why-band" id="why">
     <div class="wrap band-inner">
       <p class="kicker">Why we’re going</p>

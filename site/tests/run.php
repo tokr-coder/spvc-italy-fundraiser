@@ -15,6 +15,7 @@ use App\Services\SubmissionService;
 use App\Services\StripeService;
 use App\Services\JourneyService;
 use App\Services\SponsorLogoService;
+use App\Services\SponsorBoardService;
 
 $failures = 0;
 function check(bool $ok, string $message) : void {
@@ -131,6 +132,8 @@ if (!Database::available()) {
 }
 
 (new InstallService())->install('admin@example.com', 'local-admin-pass', 'Test Admin');
+$emptyBoard = (new SponsorBoardService())->board();
+check($emptyBoard['major'] === [] && $emptyBoard['smaller'] === [], 'empty sponsor records hide both carousel groups');
 $mosaic = new MosaicService();
 $mosaic->ensureGrid();
 $config = $mosaic->config();
@@ -720,6 +723,74 @@ foreach ($publicAfterLogo as $row) {
     }
 }
 check($mosaicRow !== null && ($mosaicRow['logo_path'] ?? '') !== '', 'a mosaic sponsor logo is reused on the public sponsor listing');
+$boardAfterMosaicLogo = (new SponsorBoardService())->board();
+$boardMosaicRow = null;
+foreach ($boardAfterMosaicLogo['all'] as $row) {
+    if ($row['display_name'] === 'Mosaic Logo Sponsor') {
+        $boardMosaicRow = $row;
+        break;
+    }
+}
+check($boardMosaicRow !== null && ($boardMosaicRow['logo_path'] ?? '') !== '', 'a mosaic sponsor logo appears on the sponsor board');
+
+$boardService = new SponsorBoardService();
+$majorA = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Prairie Credit Union', 'Prairie Credit Union', 'major-a@example.com']
+);
+$majorB = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Prairie Credit Union', 'Prairie Credit Union', 'major-a@example.com']
+);
+$exact = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Five Hundred Club', 'Five Hundred Club', 'exact-500@example.com']
+);
+$small = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Two Views Studio ltd', 'Two Views Studio ltd', 'small-public@example.com']
+);
+$hidden = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 0, NOW(), NOW())',
+    ['Hidden Major', 'Hidden Major', 'hidden-major@example.com']
+);
+$logoMissing = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, logo_path, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NOW(), NOW())',
+    ['Logo Missing Co', 'Logo Missing Co', 'logo-missing@example.com', 'media/missing-logo.png']
+);
+foreach ([
+    [$majorA, 30000, 'paid'],
+    [$majorB, 25000, 'paid'],
+    [$exact, 50000, 'paid'],
+    [$small, 2500, 'paid'],
+    [$hidden, 80000, 'paid'],
+    [$logoMissing, 1000, 'refunded'],
+] as [$sponsorId, $cents, $status]) {
+    Database::insert(
+        'INSERT INTO payments (public_ref, purpose, amount_cents, currency, status, sponsor_id, created_at, updated_at)
+         VALUES (?, "donation", ?, "CAD", ?, ?, NOW(), NOW())',
+        [bin2hex(random_bytes(16)), $cents, $status, $sponsorId]
+    );
+}
+$board = $boardService->board();
+$majorNames = array_column($board['major'], 'display_name');
+$smallerNames = array_column($board['smaller'], 'display_name');
+check(in_array('Prairie Credit Union', $majorNames, true), 'cumulative paid sponsorship over $500 is a major sponsor');
+check(!in_array('Prairie Credit Union', $smallerNames, true), 'a major sponsor is not also listed as a smaller sponsor');
+check(in_array('Five Hundred Club', $smallerNames, true), 'exactly $500 stays with the smaller sponsors');
+check(in_array('Two Views Studio ltd', $smallerNames, true), 'a public sponsor at or under $500 is a smaller sponsor');
+check(!in_array('Hidden Major', $majorNames, true) && !in_array('Hidden Major', $smallerNames, true), 'a private sponsor name stays off both carousels');
+check(in_array('Logo Missing Co', $smallerNames, true), 'a public sponsor with no counted payment still appears when the name is public');
+$logoMissingRow = null;
+foreach ($board['all'] as $row) {
+    if ($row['display_name'] === 'Logo Missing Co') {
+        $logoMissingRow = $row;
+    }
+}
+check(($logoMissingRow['logo_path'] ?? null) === '', 'a missing logo file is not shown');
+check(($logoMissingRow['paid_cents'] ?? -1) === 0, 'a refunded payment does not count toward the major threshold');
+$rows = $boardService->smallerRows($board['smaller'], 3);
+check(count($rows) === 3, 'smaller sponsors split across multiple rows');
 
 if ($failures) {
     fwrite(STDERR, "{$failures} checks failed\n");
