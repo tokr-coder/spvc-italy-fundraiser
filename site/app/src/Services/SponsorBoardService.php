@@ -15,6 +15,8 @@ final class SponsorBoardService
             return ['major' => [], 'smaller' => [], 'all' => []];
         }
 
+        $logos = new SponsorLogoService();
+        $logos->backfillMissingMosaicLogos();
         $sponsors = Database::all(
             'SELECT id, display_name, email, website_url, recognition_blurb, logo_path, is_public, updated_at
              FROM sponsors
@@ -60,7 +62,7 @@ final class SponsorBoardService
                 $groups[$key]['recognition_blurb'] = trim((string) ($sponsor['recognition_blurb'] ?? ''));
                 $groups[$key]['updated_at'] = $updated;
             }
-            $logo = $this->publicLogoPath((string) ($sponsor['logo_path'] ?? ''));
+            $logo = $logos->displayPath($sponsor);
             if ($logo !== '' && $groups[$key]['logo_path'] === '') {
                 $groups[$key]['logo_path'] = $logo;
             }
@@ -115,15 +117,5 @@ final class SponsorBoardService
             return 'email:' . $email;
         }
         return 'id:' . (int) $sponsor['id'];
-    }
-
-    private function publicLogoPath(string $path): string
-    {
-        $path = ltrim(str_replace('\\', '/', trim($path)), '/');
-        if ($path === '' || str_contains($path, '..')) {
-            return '';
-        }
-        $file = PUBLIC_ROOT . '/' . $path;
-        return is_file($file) ? $path : '';
     }
 }

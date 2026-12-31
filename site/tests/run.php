@@ -723,6 +723,15 @@ foreach ($publicAfterLogo as $row) {
     }
 }
 check($mosaicRow !== null && ($mosaicRow['logo_path'] ?? '') !== '', 'a mosaic sponsor logo is reused on the public sponsor listing');
+$boardAfterMosaicLogo = (new SponsorBoardService())->board();
+$boardMosaicRow = null;
+foreach ($boardAfterMosaicLogo['all'] as $row) {
+    if ($row['display_name'] === 'Mosaic Logo Sponsor') {
+        $boardMosaicRow = $row;
+        break;
+    }
+}
+check($boardMosaicRow !== null && ($boardMosaicRow['logo_path'] ?? '') !== '', 'a mosaic sponsor logo appears on the sponsor board');
 
 $boardService = new SponsorBoardService();
 $majorA = Database::insert(

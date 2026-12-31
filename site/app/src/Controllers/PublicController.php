@@ -10,7 +10,6 @@ use App\Services\JourneyService;
 use App\Services\MosaicService;
 use App\Services\ReservationService;
 use App\Services\SponsorBoardService;
-use App\Services\SponsorLogoService;
 use App\View;
 
 final class PublicController
