@@ -9,6 +9,7 @@ use App\Services\InstallService;
 use App\Services\JourneyService;
 use App\Services\MosaicService;
 use App\Services\ReservationService;
+use App\Services\SponsorLogoService;
 use App\View;
 
 final class PublicController
@@ -21,10 +22,8 @@ final class PublicController
         $announcements = array_values(array_filter($announcements, static fn(array $item): bool => !is_placeholder_announcement($item)));
         View::render('pages/home', [
             'title' => 'Home',
-            'page' => page_content('home'),
             'fund' => (new FundraisingService())->summary(),
             'announcements' => $announcements,
-            'journey' => (new JourneyService())->overview(),
             'mosaicConfig' => $mosaic->config(),
             'mosaicTiles' => $mosaic->tilesForPublic(),
         ]);
@@ -87,7 +86,7 @@ final class PublicController
         View::render('pages/sponsor', [
             'title' => 'Why Sponsor Us',
             'page' => $page,
-            'sponsors' => Database::all('SELECT display_name, website_url, recognition_blurb, logo_path FROM sponsors WHERE is_public = 1 ORDER BY display_name'),
+            'sponsors' => (new SponsorLogoService())->publicSponsors(),
         ]);
     }
 

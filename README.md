@@ -7,7 +7,7 @@ The application is PHP, MySQL, HTML, CSS, and JavaScript. It is built for typica
 ## What the site does
 
 - Public pages for the campaign, team, trip, destination, sponsorship, and contact.
-- **Journey to Italy:** configurable route segments, kilometre contributions, and milestones.
+- **Journey to Italy:** named sponsorships for getting there, Venice, Verona, and Pordenone, plus published stories and updates.
 - **Italian Flag Mosaic:** photo, selfie, and text tiles with separate processing.
 - Stripe Checkout for payments. Card details never touch this server.
 - After payment, a clean moderation result publishes the tile automatically. Flagged tiles stay hidden until an administrator reviews them.

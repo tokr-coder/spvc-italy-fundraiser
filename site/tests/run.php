@@ -13,6 +13,8 @@ use App\Services\ModerationService;
 use App\Services\FundraisingService;
 use App\Services\SubmissionService;
 use App\Services\StripeService;
+use App\Services\JourneyService;
+use App\Services\SponsorLogoService;
 
 $failures = 0;
 function check(bool $ok, string $message) : void {
@@ -648,6 +650,76 @@ $mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count'] + 3)
 $resized = $mosaic->config();
 check((int)$resized['cols_count'] === (int)$config['cols_count'] + 3, 'mosaic can be resized after reset');
 $mosaic->rebuildGrid((int)$config['rows_count'], (int)$config['cols_count']);
+
+$updateId = Database::insert(
+    'INSERT INTO journey_updates (title, body, media_url, media_type, is_published, created_at) VALUES (?, ?, "", "none", 1, NOW())',
+    ['Camp notes', 'The team arrived in Venice.']
+);
+$overview = (new JourneyService())->overview();
+check(($overview['updates'][0]['title'] ?? '') === 'Camp notes', 'published journey updates still load for the public Journey page');
+Database::exec('UPDATE journey_updates SET is_published = 0 WHERE id = ?', [$updateId]);
+$overviewHidden = (new JourneyService())->overview();
+check($overviewHidden['updates'] === [], 'unpublished journey updates stay off the public Journey page');
+
+$namedSponsor = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Named Only Sponsor', 'Named Only Sponsor', 'named-only@example.com']
+);
+$logoService = new SponsorLogoService();
+$publicSponsors = $logoService->publicSponsors();
+$namedRow = null;
+foreach ($publicSponsors as $row) {
+    if ($row['display_name'] === 'Named Only Sponsor') {
+        $namedRow = $row;
+        break;
+    }
+}
+check($namedRow !== null && ($namedRow['logo_path'] ?? '') === '', 'a named public sponsor with no logo still lists by name');
+
+$mosaicLogoSponsor = Database::insert(
+    'INSERT INTO sponsors (display_name, contact_name, email, is_public, created_at, updated_at) VALUES (?, ?, ?, 1, NOW(), NOW())',
+    ['Mosaic Logo Sponsor', 'Mosaic Logo Sponsor', 'mosaic-logo@example.com']
+);
+$logoTile = Database::one('SELECT * FROM mosaic_tiles WHERE status = "available" ORDER BY id LIMIT 1');
+$originalDir = dirname(__DIR__) . '/storage/originals/test';
+if (!is_dir($originalDir)) {
+    mkdir($originalDir, 0750, true);
+}
+$originalRel = 'storage/originals/test/mosaic-logo.png';
+copy($logoPath, dirname(__DIR__) . '/' . $originalRel);
+$logoPayment = $payments->createPending([
+    'purpose' => 'tile',
+    'amount_cents' => 2500,
+    'currency' => 'CAD',
+    'email' => 'mosaic-logo@example.com',
+    'tile_id' => $logoTile['id'],
+    'sponsor_id' => $mosaicLogoSponsor,
+]);
+$logoSubmission = Database::insert(
+    'INSERT INTO submissions (tile_id, payment_id, sponsor_id, submission_type, moderation_status, consent_publish, created_at, updated_at)
+     VALUES (?, ?, ?, "photo", "pending", 1, NOW(), NOW())',
+    [$logoTile['id'], $logoPayment['id'], $mosaicLogoSponsor]
+);
+Database::exec('UPDATE mosaic_tiles SET submission_id = ?, payment_id = ?, status = "paid_pending" WHERE id = ?', [$logoSubmission, $logoPayment['id'], $logoTile['id']]);
+Database::exec('UPDATE payments SET status = "paid", paid_at = NOW(), updated_at = NOW() WHERE id = ?', [$logoPayment['id']]);
+$processedLogo = $processor->process(dirname(__DIR__) . '/' . $originalRel, $logoTile['flag_section'], ['x' => 0, 'y' => 0, 'w' => 1, 'h' => 1], $mosaic->config());
+Database::insert(
+    'INSERT INTO submission_media (submission_id, original_path, processed_path, mime_type, width, height, crop_json, created_at)
+     VALUES (?, ?, ?, "image/png", 400, 400, ?, NOW())',
+    [$logoSubmission, $originalRel, $processedLogo, json_encode(['x' => 0, 'y' => 0, 'w' => 1, 'h' => 1])]
+);
+$submissions->approve($logoSubmission, (int) $admin['id'], 'Logo tile');
+$storedLogo = Database::one('SELECT logo_path FROM sponsors WHERE id = ?', [$mosaicLogoSponsor]);
+check(!empty($storedLogo['logo_path']) && is_file(dirname(__DIR__) . '/' . $storedLogo['logo_path']), 'approving a mosaic photo stores that uploaded image as the sponsor logo');
+$publicAfterLogo = $logoService->publicSponsors();
+$mosaicRow = null;
+foreach ($publicAfterLogo as $row) {
+    if ($row['display_name'] === 'Mosaic Logo Sponsor') {
+        $mosaicRow = $row;
+        break;
+    }
+}
+check($mosaicRow !== null && ($mosaicRow['logo_path'] ?? '') !== '', 'a mosaic sponsor logo is reused on the public sponsor listing');
 
 if ($failures) {
     fwrite(STDERR, "{$failures} checks failed\n");

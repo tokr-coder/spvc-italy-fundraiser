@@ -63,43 +63,6 @@ CREATE TABLE IF NOT EXISTS team_members (
   INDEX idx_team_role (role, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS journey_routes (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(190) NOT NULL,
-  origin_label VARCHAR(120) NOT NULL,
-  destination_label VARCHAR(120) NOT NULL,
-  total_km DECIMAL(10,2) NOT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS journey_segments (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  route_id INT UNSIGNED NOT NULL,
-  title VARCHAR(190) NOT NULL,
-  description TEXT NULL,
-  start_km DECIMAL(10,2) NOT NULL,
-  end_km DECIMAL(10,2) NOT NULL,
-  sponsorship_cents INT UNSIGNED NOT NULL,
-  sort_order INT NOT NULL DEFAULT 0,
-  status ENUM('available','reserved','sponsored') NOT NULL DEFAULT 'available',
-  sponsor_id INT UNSIGNED NULL,
-  payment_id INT UNSIGNED NULL,
-  CONSTRAINT fk_segment_route FOREIGN KEY (route_id) REFERENCES journey_routes(id) ON DELETE CASCADE,
-  INDEX idx_segment_route (route_id, sort_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS journey_milestones (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  route_id INT UNSIGNED NOT NULL,
-  title VARCHAR(190) NOT NULL,
-  description TEXT NULL,
-  km_mark DECIMAL(10,2) NOT NULL,
-  unlock_cents INT UNSIGNED NOT NULL DEFAULT 0,
-  is_completed TINYINT(1) NOT NULL DEFAULT 0,
-  sort_order INT NOT NULL DEFAULT 0,
-  CONSTRAINT fk_milestone_route FOREIGN KEY (route_id) REFERENCES journey_routes(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS journey_updates (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   milestone_id INT UNSIGNED NULL,
@@ -109,9 +72,7 @@ CREATE TABLE IF NOT EXISTS journey_updates (
   media_url VARCHAR(500) NULL,
   media_type ENUM('photo','video','none') NOT NULL DEFAULT 'none',
   is_published TINYINT(1) NOT NULL DEFAULT 0,
-  created_at DATETIME NOT NULL,
-  CONSTRAINT fk_update_milestone FOREIGN KEY (milestone_id) REFERENCES journey_milestones(id) ON DELETE SET NULL,
-  CONSTRAINT fk_update_segment FOREIGN KEY (segment_id) REFERENCES journey_segments(id) ON DELETE SET NULL
+  created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS mosaic_config (
@@ -275,15 +236,6 @@ CREATE TABLE IF NOT EXISTS review_history (
   notes TEXT NULL,
   created_at DATETIME NOT NULL,
   CONSTRAINT fk_review_sub FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS journey_contributions (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  payment_id INT UNSIGNED NOT NULL,
-  segment_id INT UNSIGNED NULL,
-  km_amount DECIMAL(10,2) NULL,
-  created_at DATETIME NOT NULL,
-  CONSTRAINT fk_contrib_payment FOREIGN KEY (payment_id) REFERENCES payments(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS contact_messages (

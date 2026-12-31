@@ -39,9 +39,7 @@ final class InstallService
     public function seed(): void
     {
         $pages = [
-            'home' => ['A team journey from Grande Prairie to Italy', 'Nine days. Three Italian destinations. One unforgettable volleyball adventure.'],
             'why' => ['Why Italy', 'SPVC U17 Yellow is travelling from Grande Prairie to Italy to play internationally, share a cultural experience, and grow as teammates.'],
-            'italy' => ['Why Italy', 'The team spends time in Venice, Verona, and Pordenone. Confirmed travel and tournament plans are listed on the Why Italy page.'],
             'sponsor' => ['Why sponsor us', 'Local businesses and individuals can support SPVC U17 Yellow through mosaic tiles, named journey sponsorships, and direct donations. Larger sponsorship conversations can start from the contact page.'],
             'contact' => ['Get involved', 'Use the form to ask about sponsorship, volunteering, or the trip.'],
             'team' => ['Meet the team', 'SPVC U17 Yellow is a youth volleyball team from Grande Prairie travelling to Italy. Player names, photos, and profiles will appear here once they are ready to share.'],
@@ -75,39 +73,6 @@ final class InstallService
             );
         }
         (new MosaicService())->ensureGrid();
-
-        if (!Database::one('SELECT id FROM journey_routes LIMIT 1')) {
-            $routeId = Database::insert(
-                'INSERT INTO journey_routes (name, origin_label, destination_label, total_km, is_active) VALUES (?, ?, ?, ?, 1)',
-                ['Grande Prairie to Pordenone', 'Grande Prairie, Alberta', 'Pordenone, Italy', 8200]
-            );
-            $segments = [
-                ['Leave the Peace Country', 0, 1200, 25000],
-                ['Cross Canada', 1200, 3400, 35000],
-                ['Atlantic crossing', 3400, 6800, 50000],
-                ['Arrive in Italy', 6800, 8200, 30000],
-            ];
-            foreach ($segments as $i => [$title, $start, $end, $cents]) {
-                Database::insert(
-                    'INSERT INTO journey_segments (route_id, title, description, start_km, end_km, sponsorship_cents, sort_order, status)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, "available")',
-                    [$routeId, $title, 'Route details will be added when the travel plan is confirmed.', $start, $end, $cents, $i + 1]
-                );
-            }
-            $milestones = [
-                ['Campaign launch', 0, 0],
-                ['Quarter of the way', 2050, 625000],
-                ['Halfway there', 4100, 1250000],
-                ['Arrival in Pordenone', 8200, 2500000],
-            ];
-            foreach ($milestones as $i => [$title, $km, $cents]) {
-                Database::insert(
-                    'INSERT INTO journey_milestones (route_id, title, description, km_mark, unlock_cents, is_completed, sort_order)
-                     VALUES (?, ?, ?, ?, ?, 0, ?)',
-                    [$routeId, $title, 'Photos and stories will be added as the trip moves forward.', $km, $cents, $i + 1]
-                );
-            }
-        }
 
         if (!Database::one('SELECT id FROM team_members LIMIT 1')) {
             for ($i = 1; $i <= 8; $i++) {

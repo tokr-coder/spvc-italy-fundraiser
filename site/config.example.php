@@ -59,11 +59,6 @@ return [
     ],
     'fundraising' => [
         'goal_cents' => 1200000,
-        'journey_km_price_cents' => 100,
-    ],
-    'privacy' => [
-        'original_retention_days' => 365,
-        'contact_retention_days' => 730,
     ],
     'contact' => [
         'email' => 'cam@IgniteMP.com',

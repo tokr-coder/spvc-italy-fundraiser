@@ -101,6 +101,9 @@ final class SubmissionService
         (new ImageProcessor())->publishCopy($path, (int) $submission['tile_id']);
         Database::exec('UPDATE submissions SET moderation_status = "approved", updated_at = NOW() WHERE id = ?', [$submissionId]);
         Database::exec('UPDATE mosaic_tiles SET status = "approved", public_visible = 1 WHERE id = ?', [$submission['tile_id']]);
+        if (in_array((string) $submission['submission_type'], ['photo', 'selfie'], true)) {
+            (new SponsorLogoService())->adoptMosaicImage((int) $submission['sponsor_id']);
+        }
         Database::insert(
             'INSERT INTO review_history (submission_id, administrator_id, action, notes, created_at) VALUES (?, ?, "approve", ?, NOW())',
             [$submissionId, $adminId, $notes]

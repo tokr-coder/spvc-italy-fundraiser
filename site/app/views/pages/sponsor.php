@@ -37,7 +37,7 @@
       <?php foreach ($sponsors as $sponsor): ?>
         <article class="card">
           <?php if (!empty($sponsor['logo_path'])): ?>
-            <img src="/<?= e(ltrim((string) $sponsor['logo_path'], '/')) ?>" alt="<?= e($sponsor['display_name']) ?> logo">
+            <img class="sponsor-logo" src="/<?= e(ltrim((string) $sponsor['logo_path'], '/')) ?>" alt="<?= e($sponsor['display_name']) ?> logo">
           <?php endif; ?>
           <h3><?= e($sponsor['display_name']) ?></h3>
           <p><?= e($sponsor['recognition_blurb']) ?></p>

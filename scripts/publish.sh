@@ -163,6 +163,7 @@ rsync_site() {
     --exclude=storage/logs/ \
     --exclude=storage/cache/ \
     --exclude=media/tiles/ \
+    --exclude=media/sponsors/ \
     "${ssh_arg[@]}" \
     site/ "$dest"
 }

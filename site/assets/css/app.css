@@ -165,6 +165,7 @@ input, textarea, select { width: 100%; padding: .7rem .8rem; border-radius: 12px
 .reason-list { margin: 1rem 0 0; padding-left: 1.2rem; }
 .reason-list li { margin: .45rem 0; }
 .team-card img, .card img { border-radius: 12px; margin-bottom: .8rem; }
+.sponsor-logo { width: 100%; max-height: 140px; object-fit: contain; background: #fffdf8; }
 .empty-state { margin: 1rem 0 2rem; }
 .mosaic-frame { background: rgba(251,246,236,.94); border: 1px solid var(--line); border-radius: 18px; padding: .8rem; box-shadow: var(--shadow); }
 .tile-photo { width: min(420px, 100%); border-radius: 16px; border: 1px solid var(--line); }

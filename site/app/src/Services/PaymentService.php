@@ -67,22 +67,6 @@ final class PaymentService
                     [$locked['id'], $locked['tile_id']]
                 );
             }
-            if ($locked['purpose'] === 'journey_segment' && $locked['segment_id']) {
-                Database::exec(
-                    'UPDATE journey_segments SET status = "sponsored", sponsor_id = ?, payment_id = ? WHERE id = ? AND status <> "sponsored"',
-                    [$locked['sponsor_id'], $locked['id'], $locked['segment_id']]
-                );
-                Database::insert(
-                    'INSERT INTO journey_contributions (payment_id, segment_id, km_amount, created_at) VALUES (?, ?, NULL, NOW())',
-                    [$locked['id'], $locked['segment_id']]
-                );
-            }
-            if ($locked['purpose'] === 'journey_distance') {
-                Database::insert(
-                    'INSERT INTO journey_contributions (payment_id, segment_id, km_amount, created_at) VALUES (?, NULL, ?, NOW())',
-                    [$locked['id'], $locked['km_amount']]
-                );
-            }
         });
         if ($payment['purpose'] === 'tile') {
             (new SubmissionService())->afterPayment((int) $payment['id']);

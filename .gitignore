@@ -17,3 +17,5 @@ site/storage/logs/**
 site/storage/cache/**
 site/media/tiles/**
 !site/media/tiles/.gitkeep
+site/media/sponsors/**
+!site/media/sponsors/.gitkeep
