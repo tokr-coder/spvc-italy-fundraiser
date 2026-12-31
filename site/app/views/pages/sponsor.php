@@ -43,22 +43,23 @@
 <section class="band" id="all-sponsors">
   <div class="wrap band-inner">
     <h2>All sponsors</h2>
-    <div class="cards">
-      <?php foreach ($sponsors as $sponsor): ?>
-        <article class="card">
-          <?php if (!empty($sponsor['logo_path'])): ?>
-            <img class="sponsor-logo" src="/<?= e(ltrim((string) $sponsor['logo_path'], '/')) ?>" alt="<?= e($sponsor['display_name']) ?> logo">
-          <?php endif; ?>
-          <h3><?= e($sponsor['display_name']) ?></h3>
-          <p><?= e($sponsor['recognition_blurb']) ?></p>
-          <?php if ($sponsor['website_url']): ?><a href="<?= e($sponsor['website_url']) ?>" rel="noopener">Visit website</a><?php endif; ?>
-        </article>
-      <?php endforeach; ?>
-      <?php if (!$sponsors): ?>
-        <article class="card empty-state">
-          <p>Approved public sponsors will be listed here.</p>
-        </article>
-      <?php endif; ?>
-    </div>
+    <?php if ($sponsors): ?>
+      <ul class="all-sponsors-grid">
+        <?php foreach ($sponsors as $sponsor): ?>
+          <li>
+            <?php if (!empty($sponsor['logo_path'])): ?>
+              <img class="sponsor-logo" src="/<?= e(ltrim((string) $sponsor['logo_path'], '/')) ?>" alt="<?= e($sponsor['display_name']) ?> logo">
+            <?php endif; ?>
+            <?php if (!empty($sponsor['website_url'])): ?>
+              <a href="<?= e($sponsor['website_url']) ?>" rel="noopener"><?= e($sponsor['display_name']) ?></a>
+            <?php else: ?>
+              <span><?= e($sponsor['display_name']) ?></span>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php else: ?>
+      <p class="empty-state">Approved public sponsors will be listed here.</p>
+    <?php endif; ?>
   </div>
 </section>

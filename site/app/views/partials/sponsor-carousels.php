@@ -10,7 +10,7 @@ $showSponsorLink = !empty($showSponsorLink);
   <div class="wrap band-inner">
     <div class="sponsor-showcase-head">
       <div>
-        <p class="kicker">Thank you</p>
+        <p class="kicker">Thank you to</p>
         <h2>Our sponsors</h2>
       </div>
       <?php if ($showSponsorLink): ?>
@@ -22,7 +22,6 @@ $showSponsorLink = !empty($showSponsorLink);
       <div class="sponsor-carousel sponsor-carousel-major" data-sponsor-carousel>
         <div class="sponsor-carousel-toolbar">
           <h3>Major sponsors</h3>
-          <button class="sponsor-carousel-pause" type="button" data-carousel-pause aria-pressed="false">Pause</button>
         </div>
         <div class="sponsor-carousel-viewport">
           <div class="sponsor-carousel-track">
@@ -47,7 +46,6 @@ $showSponsorLink = !empty($showSponsorLink);
       <div class="sponsor-carousel sponsor-carousel-small" data-sponsor-carousel>
         <div class="sponsor-carousel-toolbar">
           <h3>Sponsors</h3>
-          <button class="sponsor-carousel-pause" type="button" data-carousel-pause aria-pressed="false">Pause</button>
         </div>
         <div class="sponsor-carousel-viewport">
           <?php foreach ($smallerRows as $rowIndex => $row): ?>
