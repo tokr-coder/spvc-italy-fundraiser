@@ -21,6 +21,17 @@ document.querySelectorAll('.journey-item-btn').forEach((button) => {
   });
 });
 
+box?.querySelectorAll('.journey-amount-btn').forEach((button) => {
+  button.addEventListener('click', () => {
+    const amount = form?.querySelector('input[name="custom_amount"]');
+    if (!amount) {
+      return;
+    }
+    amount.value = button.dataset.amount || '';
+    amount.focus();
+  });
+});
+
 box?.querySelector('[data-close-donate]')?.addEventListener('click', () => {
   box.close?.();
   box.removeAttribute('open');
